@@ -1,0 +1,29 @@
+name: mealmate
+services:
+  api:
+    build: ./backend
+    env_file: .env
+    network_mode: host
+    command:
+      - sh
+      - -ec
+      - >-
+        exec gunicorn config.wsgi:application --bind "127.0.0.1:$${MEALMATE_PORT:-8011}"
+        --workers 1 --threads 4 --timeout 45 --error-logfile -
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 64
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    ulimits:
+      core: 0
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: '3'

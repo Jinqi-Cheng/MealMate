@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.venv/
+.test-env/
+__pycache__/
+*.py[cod]
+*.sqlite3*
+*.log
+*.dump
+node_modules/
+miniprogram/project.private.config.json
+miniprogram/miniprogram/config.local.ts
+.DS_Store

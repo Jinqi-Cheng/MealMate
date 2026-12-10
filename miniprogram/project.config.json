@@ -1,0 +1,14 @@
+{
+  "description": "MealMate 饭搭子",
+  "projectname": "mealmate",
+  "appid": "touristappid",
+  "miniprogramRoot": "miniprogram/",
+  "compileType": "miniprogram",
+  "libVersion": "3.7.12",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "minified": true,
+    "useCompilerPlugins": ["typescript"]
+  }
+}

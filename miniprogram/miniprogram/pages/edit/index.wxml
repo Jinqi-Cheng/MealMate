@@ -1,0 +1,38 @@
+<view class="shell {{canEdit ? 'edit-shell' : ''}}">
+  <view class="page-head"><text class="title">{{id ? '编辑餐食' : '核对这餐'}}</text></view>
+  <view wx:if="{{loading}}" class="empty">正在打开餐食…</view>
+  <block wx:if="{{canEdit}}">
+    <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="date"><view class="date-field">{{day}} <text class="label">选择日期 ›</text></view></picker>
+    <view class="segmented meal-slots">
+      <button wx:for="{{slots}}" wx:key="value" class="segment {{slot === item.value ? 'selected' : ''}}" data-slot="{{item.value}}" bindtap="slot">{{item.label}}</button>
+    </view>
+    <view wx:if="{{source !== 'manual'}}" class="notice">份量和营养是 AI 估算。请核对后保存。</view>
+    <view wx:for="{{foods}}" wx:key="index" wx:for-item="food" wx:for-index="foodIndex" class="food-form">
+      <view class="food-heading"><text class="section-title">食物 {{foodIndex + 1}}</text><button wx:if="{{foods.length > 1}}" class="button outline small danger" data-index="{{foodIndex}}" bindtap="removeFood">移除</button></view>
+      <text class="field-label">食物名称</text>
+      <input class="field" value="{{food.name}}" maxlength="80" data-index="{{foodIndex}}" data-field="name" bindinput="inputFood" aria-label="食物名称" placeholder="例如熟米饭" />
+      <view class="food-weight">
+        <text class="field-label">重量（克）</text>
+        <input class="field" type="digit" value="{{food.grams}}" data-index="{{foodIndex}}" data-field="grams" bindinput="inputFood" bindblur="adjustWeight" aria-label="重量，克" placeholder="0" />
+        <text class="label">修改重量后，营养按比例换算</text>
+      </view>
+      <view class="nutrient-grid">
+        <view wx:for="{{nutrients}}" wx:key="key" wx:for-item="nutrient">
+          <text class="field-label">{{nutrient.label}}（{{nutrient.unit}}）</text>
+          <input class="field" type="digit" value="{{food[nutrient.key]}}" data-index="{{foodIndex}}" data-field="{{nutrient.key}}" bindinput="inputFood" aria-label="{{nutrient.label}}，{{nutrient.unit}}" />
+        </view>
+      </view>
+      <view wx:if="{{food.assumptions}}" class="label assumptions">置信度 {{food.confidenceText}} · {{food.assumptions}}</view>
+    </view>
+    <button wx:if="{{foods.length < 12}}" class="button outline add" bindtap="addFood">＋ 加一种食物</button>
+    <text class="field-label">备注（选填）</text>
+    <textarea class="field note" value="{{description}}" maxlength="500" bindinput="description" aria-label="备注" />
+    <button wx:if="{{id}}" class="button outline danger delete-meal" disabled="{{saving}}" bindtap="remove">删除记录</button>
+  </block>
+  <view wx:if="{{error && !canEdit}}" class="notice error" aria-live="polite">{{error}}</view>
+  <button wx:if="{{id && !canEdit && !loading}}" class="button outline" bindtap="reload">重试</button>
+  <view wx:if="{{canEdit}}" class="save-area">
+    <view wx:if="{{error}}" class="notice error save-error" aria-live="polite">{{error}}</view>
+    <button class="button primary" disabled="{{saving}}" loading="{{saving}}" bindtap="save">保存这餐</button>
+  </view>
+</view>

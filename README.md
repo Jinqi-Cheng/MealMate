@@ -1,0 +1,111 @@
+# MealMate 饭搭子
+
+给两个人一起用的微信小程序。拍照或写一句话，核对 AI 的食物和份量估算，再保存成一餐。绑定饭搭子后，可以一起看各自的饮食记录。体重和个人目标仅本人可见。
+
+## 项目结构
+
+```text
+MealMate/
+├─ backend/
+│  ├─ config/               Django 与 REST API 配置
+│  ├─ meals/                登录、绑定、餐食、目标、体重和 AI 识别
+│  │  ├─ migrations/        Django 数据库迁移
+│  │  ├─ recognition.schema.json
+│  │  └─ tests.py
+│  ├─ Dockerfile
+│  └─ manage.py
+├─ miniprogram/              微信开发者工具导入目录
+│  └─ miniprogram/          原生 TypeScript、WXML、WXSS
+├─ deploy/                  systemd、Nginx 与上线回滚手册
+├─ compose.yml               独立 Docker Compose 备选
+└─ .env.example              后端配置模板
+```
+
+## 本地开发
+
+在项目根目录用 PowerShell 启动服务。Python 3.10 或以上均可，生产镜像使用 3.12。
+
+```powershell
+python -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+$env:MEALMATE_MODE = 'development'
+$env:DB_ENGINE = 'sqlite'
+$env:DEV_LOGIN = '1'
+$env:AI_MOCK = '1'
+& .\.venv\Scripts\python.exe backend/manage.py migrate
+& .\.venv\Scripts\python.exe backend/manage.py runserver 127.0.0.1:8011
+```
+
+另开一个终端安装小程序类型检查依赖。
+
+```powershell
+Set-Location miniprogram
+npm ci
+npm run typecheck
+```
+
+在微信开发者工具中导入 `miniprogram/`。项目默认使用游客 AppID 和开发模式的本地地址。模拟器联调 `127.0.0.1` 时，可在该项目的本地设置中临时跳过域名校验。记录页的模拟识别固定返回一份米饭样例。用「饭搭子 → 生成邀请码」，复制代码后切换本地体验账号再接受邀请，可验证双方视角。体验账号和模拟识别仅在后端开发模式且各自开关开启时生效。
+
+在项目根目录运行后端测试和迁移检查。
+
+```powershell
+$env:MEALMATE_MODE = 'development'
+$env:DB_ENGINE = 'sqlite'
+& .\.venv\Scripts\python.exe backend/manage.py test meals
+& .\.venv\Scripts\python.exe backend/manage.py makemigrations --check --dry-run
+```
+
+## 微信小程序配置
+
+1. 用 MealMate 自己的正式小程序 AppID 导入项目，在后端设置 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。小程序直接调用 `wx.login`，后端换取 OpenID，所以无需另建微信云函数或准备一个微信登录接口。
+2. 在 `miniprogram/miniprogram/config.ts` 将 `RELEASE_API` 更新为 MealMate 的 HTTPS `/api/v1` 地址。要在开发版也连正式配置，设置 `LOCAL_DEMO = false`。体验版和正式版始终使用 `RELEASE_API`。
+3. 在微信公众平台分别配置相同的 HTTPS **request 合法域名**和 **uploadFile 合法域名**。填写主机名，实际请求路径由小程序拼接。开发者工具恢复 TLS 和域名校验。
+4. 在用户隐私保护指引中声明相机、相册选择和照片用途，写清食物照片和文字发给哪家 AI 服务商、其处理和留存条款，以及数据导出和删除入口。用两名授权体验者验证登录、相机、相册、分享导出和绑定。
+
+## 环境变量
+
+以 [.env.example](.env.example) 为模板。systemd 使用 `/etc/mealmate/mealmate.env`，Compose 使用项目根目录的 `.env`，本地 PowerShell 将需要的值设为进程环境变量。示例配置文件中的凭据均为占位符。
+
+| 变量 | 用途 |
+| --- | --- |
+| `MEALMATE_MODE` | 默认为生产，只有 `development` 启用本地开发模式 |
+| `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` | 独立随机密钥和允许的 API 主机列表。多个主机用逗号分隔 |
+| `DB_ENGINE` | 生产使用 `postgresql`，本地开发可用 `sqlite` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | MealMate 专用数据库与账号及现有数据库实例的连接信息 |
+| `WECHAT_APP_ID`, `WECHAT_APP_SECRET` | MealMate 的微信小程序凭据，AppSecret 仅设置在服务端 |
+| `API_BASE_URL`, `API_KEY`, `MODEL_NAME` | AI API 的 HTTPS 基地址、服务端密钥、模型 ID。基地址不带 `/chat/completions` |
+| `AI_PROVIDER` | `dashscope`、`deepseek` 或 `openai-compatible`。前两者分别发送各自关闭思考模式的参数 |
+| `AI_TIMEOUT_SECONDS`, `AI_DAILY_LIMIT` | 默认连接及读取超时为 25 秒，每账号每日最多 24 次调用，识别失败也可能计入用量 |
+| `DEV_LOGIN`, `AI_MOCK` | 本地体验开关，两个开关均受开发模式约束 |
+| `MEALMATE_PORT` | Compose 备选在服务器回环地址的端口，默认 `8011`，上线前核实 |
+
+## AI 接入与照片处理
+
+拍照和文字接口使用相同的 JSON Schema。模型提取食物、重量、热量、三大营养素、置信度和估算依据。识别结果先进入可编辑草稿。微信登录码、昵称、体重、目标和饭搭子关系不会发送给模型。线上模型通过服务端直接调用 OpenAI 兼容 Chat Completions。
+
+- **阿里云百炼。** 方案默认候选为 `qwen3-vl-flash` 非思考模式。将控制台为实际业务空间和地域提供的兼容模式地址填入 `API_BASE_URL`，`AI_PROVIDER=dashscope`。官方文档列出图片输入和 JSON Object 支持。[视觉输入](https://help.aliyun.com/zh/model-studio/vision) · [结构化输出](https://help.aliyun.com/zh/model-studio/qwen-structured-output)
+- **DeepSeek。** 可以设置 `AI_PROVIDER=deepseek`、`API_BASE_URL=https://api.deepseek.com`、`MODEL_NAME=deepseek-flash`，并在环境变量里填入自己的 API Key。这个模型的 Chat Completions 支持内联图片和 JSON 输出。[视觉输入](https://api-docs.deepseek.com/guides/vision/) · [JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)
+- 真金钥第一次联调时，先各用一条测试文字和一张无个人信息的测试照片验证所选 API 基地址、模型和 JSON 模式，再用两部手机验证速度与识别质量。
+
+客户端使用微信临时文件，压缩后通过 HTTPS 上传。Nginx 的照片路由关闭请求体代理缓冲并用内存缓冲限制体积，Django 使用内存上传处理器，照片经验证、去元数据后直接以内联数据发送给模型。应用只在用户确认保存时写入文字和营养数据，媒体文件、URL、Base64 和请求正文不进入数据库、业务日志或历史页面。服务器部署时同时检查系统和反向代理的调试日志、转储和请求采集设置。
+
+**第三方留存由服务商和实际账户条款决定。** DeepSeek 开放平台隐私政策第六、七章说明平台处理 API 的输入、输出和图片，并可能在去标识化等条件下将输入输出用于模型及服务改进，另有书面约定时以约定为准。百炼国际站公开政策说明推理输入输出默认保留不超过 30 天，并按条件提供零持久化留存选项。需单独核对所选账号、地域、模型和调用方式适用的政策。请将最终选用的服务商及条款写入小程序隐私指引。[DeepSeek 开放平台政策](https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html) · [百炼国际站数据留存政策](https://www.alibabacloud.com/help/zh/model-studio/data-retention-policy)
+
+用户可导出自己的 JSON 数据，或删除账号、餐食、目标、体重和关联会话。数据库备份按部署者设置的保留窗口到期，恢复备份时需保留已执行的删除结果。
+
+## GitHub 版本管理
+
+本地使用独立 Git 仓库和 `main` 分支。确认备份后，在 GitHub 建一个私有空仓库。复核提交内容后绑定实际远端。
+
+```powershell
+git status --short
+git log -1 --oneline
+git remote add origin https://github.com/OWNER/REPOSITORY.git
+git push -u origin main
+```
+
+`.gitignore` 已排除真实 `.env`、SQLite、开发者工具私有配置、依赖目录和数据库备份。GitHub 只备份源代码，不保存用餐记录或生产凭据。后续每次发布记录实际 Git 提交号，用于部署和回滚。
+
+## 部署和回滚
+
+生产建议沿用 systemd、Gunicorn 和 Nginx。备选 Compose 只启动应用容器，连接同台 ECS 的 PostgreSQL。数据库初始化、首次部署、更新、备份和回滚见 [部署手册](deploy/README.md)。

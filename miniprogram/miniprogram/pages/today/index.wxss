@@ -1,0 +1,36 @@
+.profile { flex-shrink: 0; }
+.date-nav { display: flex; align-items: center; justify-content: space-between; border-top: 2rpx solid var(--line); border-bottom: 2rpx solid var(--line); margin-bottom: 22rpx; }
+.date-arrow { margin: 0; color: var(--ink); line-height: 1; padding: 10rpx; min-width: 80rpx; min-height: 80rpx; font-size: 40rpx; background: transparent; }
+.date-arrow[disabled] { opacity: .27; background: transparent; }
+.date-center { flex: 1; text-align: center; }
+.date-button { padding: 19rpx 0; color: var(--ink); font-size: 28rpx; font-weight: 650; }
+.chevron { color: var(--muted); font-size: 31rpx; }
+.scope { margin-bottom: 22rpx; }
+.nutrition { display: flex; border-radius: 28rpx; background: var(--celadon); }
+.nutrition-inner { flex: 1; min-width: 0; padding: 26rpx 28rpx 23rpx; }
+.nutrition-inner + .nutrition-inner { border-left: 2rpx solid #c8d2b8; }
+.nutrition.shared .nutrition-inner { padding: 24rpx 18rpx; }
+.person-name { display: block; font-size: 25rpx; font-weight: 650; overflow-wrap: anywhere; }
+.partner .person-name { color: var(--accent); }
+.energy { display: flex; gap: 11rpx; align-items: baseline; flex-wrap: wrap; margin: 4rpx 0 19rpx; }
+.energy-value { font-size: 89rpx; line-height: 1.05; font-weight: 650; overflow-wrap: anywhere; }
+.shared .energy-value { font-size: 59rpx; }
+.energy-rail { height: 7rpx; border-radius: 8rpx; background: #cbd6b8; overflow: hidden; margin-bottom: 6rpx; }
+.energy-fill { height: 100%; border-radius: 8rpx; background: #485e39; }
+.goal { display: block; margin-bottom: 7rpx; font-size: 21rpx; }
+.macros { display: flex; justify-content: space-between; gap: 8rpx; padding-top: 13rpx; border-top: 2rpx solid #cbd6b8; }
+.macro { min-width: 0; overflow-wrap: anywhere; }
+.macro .label { font-size: 23rpx; }
+.macro-value { font-size: 35rpx; }
+.shared .macro-value { font-size: 25rpx; }
+.unit { color: var(--muted); font-size: 20rpx; }
+.log-head { display: flex; align-items: center; justify-content: space-between; margin: 34rpx 0 7rpx; }
+.meal-group { margin: 16rpx 0 22rpx; }
+.meal-label { display: block; border-bottom: 2rpx solid var(--line); padding: 13rpx 0; font-size: 25rpx; font-weight: 700; }
+.meal-line { display: flex; text-align: left; align-items: center; justify-content: space-between; gap: 13rpx; border-bottom: 2rpx solid var(--line); border-radius: 0; padding: 19rpx 0; background: transparent; color: var(--ink); line-height: 1.5; }
+.meal-copy { min-width: 0; flex: 1; }
+.meal-food { display: block; font-size: 30rpx; font-weight: 650; overflow-wrap: anywhere; }
+.meal-energy { font-size: 32rpx; text-align: right; }
+.meal-energy .label { font-size: 20rpx; }
+.meal-detail { padding: 0 16rpx; background: var(--surface); }
+.meal-food-detail { padding: 13rpx 0; }

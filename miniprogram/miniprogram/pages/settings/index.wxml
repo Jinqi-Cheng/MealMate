@@ -1,0 +1,51 @@
+<view class="shell">
+  <view class="page-head"><text class="title">饭搭子</text></view>
+  <view wx:if="{{loading}}" class="empty" aria-live="polite">正在读取设置…</view>
+  <block wx:if="{{profile && !loading}}">
+    <view class="pair-section">
+      <block wx:if="{{profile.partner}}">
+        <view class="pair-line"><text class="section-title">{{profile.partner.name}}</text><text class="label">已绑定</text></view>
+        <text class="label pairing-note">你们可以查看彼此绑定期间的餐食。</text>
+        <button class="button outline small danger" bindtap="unlink" disabled="{{!!busy}}">解除绑定</button>
+      </block>
+      <block wx:else>
+        <text class="section-title">邀请一个饭搭子</text>
+        <text class="label pairing-note">绑定后，可以查看彼此的餐食记录。</text>
+        <view wx:if="{{inviteCode}}" class="invite-code"><text class="numeral">{{inviteCode}}</text><button class="button small" bindtap="copyInvite">复制</button></view>
+        <text wx:if="{{inviteCode}}" class="label pairing-note">邀请码 24 小时内有效，可使用一次。</text>
+        <button wx:else class="button primary" bindtap="newInvite" disabled="{{!!busy}}">生成邀请码</button>
+        <view class="join-row">
+          <input class="field" maxlength="10" value="{{joinCode}}" placeholder="填入对方的邀请码" aria-label="对方的邀请码" bindinput="inputCode" />
+          <button class="button outline small" bindtap="join" disabled="{{!!busy || joinCode.length !== 10}}">接受邀请</button>
+        </view>
+      </block>
+    </view>
+    <view class="rule">
+      <text class="section-title">我的昵称</text>
+      <view class="join-row"><input class="field" value="{{name}}" maxlength="24" aria-label="我的昵称" bindinput="inputName" /><button class="button outline small" bindtap="saveName" disabled="{{!!busy}}">保存昵称</button></view>
+    </view>
+    <view class="rule">
+      <text class="section-title">每日营养目标</text>
+      <text class="label pairing-note">按自己的需要填写，可留空。</text>
+      <view class="goal-grid">
+        <view wx:for="{{fields}}" wx:key="key">
+          <text class="field-label">{{item.label}}（{{item.unit}}）</text>
+          <input class="field" type="digit" value="{{goal[item.key]}}" data-field="{{item.key}}" aria-label="{{item.label}}目标，{{item.unit}}" bindinput="inputGoal" />
+        </view>
+      </view>
+      <view class="actions">
+        <button wx:if="{{hasGoal}}" class="button outline" bindtap="clearGoal" disabled="{{!!busy}}">清除目标</button>
+        <button class="button" bindtap="saveGoal" disabled="{{!!busy}}">保存目标</button>
+      </view>
+    </view>
+    <view class="rule data-actions">
+      <text class="section-title">我的数据</text>
+      <button class="button outline" bindtap="exportData" disabled="{{!!busy}}">导出我的数据</button>
+      <button class="button outline danger" bindtap="deleteAccount" disabled="{{!!busy}}">删除账号数据</button>
+    </view>
+  </block>
+  <view wx:if="{{error}}" class="notice error" aria-live="polite">{{error}}</view>
+  <button wx:if="{{!profile && !loading}}" class="button outline" bindtap="refresh">重试</button>
+  <view wx:if="{{busy}}" class="notice" aria-live="polite">{{busy}}…</view>
+  <button wx:if="{{devDemo}}" class="button outline dev-switch" bindtap="changeDemo" disabled="{{!!busy}}">切换本地体验账号</button>
+</view>

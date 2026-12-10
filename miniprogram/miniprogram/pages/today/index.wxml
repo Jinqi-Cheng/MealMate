@@ -1,0 +1,73 @@
+<view class="shell tabbed">
+  <view class="page-head">
+    <view>
+      <text class="title">{{isToday ? '今天吃了什么' : '饮食日记'}}</text>
+    </view>
+    <button wx:if="{{!deleted}}" class="button outline small profile" bindtap="openSettings" hover-class="button-hover">饭搭子</button>
+  </view>
+  <view class="date-nav">
+    <button class="date-arrow" aria-label="前一天" bindtap="previousDay">‹</button>
+    <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="changeDate" class="date-center">
+      <view class="date-button">{{dateText}} <text class="chevron">⌄</text></view>
+    </picker>
+    <button class="date-arrow" aria-label="后一天" bindtap="nextDay" disabled="{{isToday}}">›</button>
+  </view>
+  <view wx:if="{{hasPartner}}" class="segmented scope">
+    <button class="segment {{scope === 'self' ? 'selected' : ''}}" data-scope="self" bindtap="changeScope">我</button>
+    <button class="segment {{scope === 'partner' ? 'selected' : ''}}" data-scope="partner" bindtap="changeScope">饭搭子</button>
+    <button class="segment {{scope === 'both' ? 'selected' : ''}}" data-scope="both" bindtap="changeScope">一起看</button>
+  </view>
+  <block wx:if="{{deleted}}">
+    <view class="notice">账号数据已删除。重新登录会创建一份新的饮食日记。</view>
+    <button class="button primary" bindtap="signIn">微信登录</button>
+  </block>
+  <block wx:elif="{{error}}">
+    <view class="notice error" aria-live="polite">{{error}}</view>
+    <button class="button outline" bindtap="refresh">重试</button>
+  </block>
+  <view wx:elif="{{loading}}" class="empty" aria-live="polite">正在打开饮食日记…</view>
+  <block wx:else>
+    <view wx:if="{{people.length}}" class="nutrition {{people.length === 2 ? 'shared' : ''}}">
+      <view class="nutrition-inner {{item.role}}" wx:for="{{people}}" wx:key="role">
+        <text class="person-name">{{item.owner}}</text>
+        <view class="energy">
+          <text class="numeral energy-value">{{item.kcal}}</text>
+          <text class="label">{{item.estimated ? '千卡 · 含估算' : '千卡'}}</text>
+        </view>
+        <block wx:if="{{item.goal.kcal}}">
+          <view class="energy-rail"><view class="energy-fill" style="width: {{item.progress}}%;" /></view>
+          <text class="label goal">每日目标 {{item.goal.kcal}} 千卡</text>
+        </block>
+        <view class="macros">
+          <view class="macro" wx:for="{{item.nutrients}}" wx:for-item="macro" wx:key="key">
+            <text class="label">{{macro.label}}</text>
+            <view><text class="numeral macro-value">{{macro.value}}</text> <text class="unit">{{macro.unit}}</text></view>
+            <text wx:if="{{macro.goal}}" class="unit">目标 {{macro.goal}} 克</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="log-head">
+      <text class="section-title">餐食记录</text>
+      <button wx:if="{{scope !== 'partner'}}" class="button primary small" bindtap="startRecord" hover-class="button-hover">＋ 记一餐</button>
+    </view>
+    <view wx:if="{{!groups.length}}" class="empty">{{scope === 'partner' ? '这一天还没有共享的餐食。' : '这一天还没有记录。'}}</view>
+    <view wx:for="{{groups}}" wx:key="value" class="meal-group" wx:for-item="group" wx:for-index="groupIndex">
+      <text class="meal-label">{{group.label}}</text>
+      <view wx:for="{{group.meals}}" wx:key="id" wx:for-item="meal" wx:for-index="mealIndex">
+        <button class="meal-line" data-id="{{meal.id}}" data-own="{{meal.canEdit}}" data-group="{{groupIndex}}" data-index="{{mealIndex}}" bindtap="openMeal" hover-class="button-hover">
+          <view class="meal-copy"><text class="meal-food">{{meal.foodNames}}</text><text class="label">{{meal.owner}}</text></view>
+          <view class="meal-energy"><text class="numeral">{{meal.kcal}}</text><text class="label"> {{meal.estimated ? '千卡（估算）' : '千卡'}}</text></view>
+          <text class="chevron" aria-hidden="true">{{meal.expanded ? '⌄' : '›'}}</text>
+        </button>
+        <view wx:if="{{meal.expanded}}" class="meal-detail">
+          <view wx:for="{{meal.foods}}" wx:key="index" class="meal-food-detail">
+            <view>{{item.name}} · {{item.grams}} 克 · {{item.kcal}} 千卡</view>
+            <view class="label">蛋白质 {{item.protein}} 克 · 脂肪 {{item.fat}} 克 · 碳水 {{item.carbs}} 克</view>
+            <view wx:if="{{item.assumptions}}" class="label">估算依据 {{item.assumptions}}</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

@@ -1,0 +1,29 @@
+[Unit]
+Description=MealMate API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=mealmate
+Group=www-data
+WorkingDirectory=/srv/mealmate/backend
+EnvironmentFile=/etc/mealmate/mealmate.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+RuntimeDirectory=mealmate
+RuntimeDirectoryMode=0750
+UMask=0007
+ExecStart=/srv/mealmate/.venv/bin/gunicorn config.wsgi:application --bind unix:/run/mealmate/gunicorn.sock --umask 7 --workers 1 --threads 4 --timeout 45 --graceful-timeout 35 --error-logfile - --access-logfile - --access-logformat '%%(m)s %%(U)s %%(s)s %%(D)s'
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=45
+MemoryMax=256M
+MemorySwapMax=0
+LimitCORE=0
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

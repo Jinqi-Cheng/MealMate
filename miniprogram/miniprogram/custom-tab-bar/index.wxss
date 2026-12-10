@@ -1,0 +1,13 @@
+.tabbar { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; display: flex; padding: 10rpx 24rpx calc(8rpx + env(safe-area-inset-bottom)); background: #f6f6ee; border-top: 2rpx solid #d5ddca; }
+.tab { flex: 1; margin: 0; min-height: 92rpx; line-height: 1.15; background: transparent; color: #565f50; font-size: 22rpx; display: flex; flex-direction: column; gap: 9rpx; align-items: center; justify-content: center; }
+.tab::after { border: 0; }
+.tab.active { color: #253b29; font-weight: 750; }
+.pressed { opacity: .66; }
+.symbol { width: 38rpx; height: 34rpx; position: relative; }
+.today { width: 32rpx; height: 32rpx; border: 3rpx solid currentColor; border-radius: 50%; }
+.today .symbol-inner { position: absolute; inset: 6rpx; border-radius: 50%; border: 2rpx solid currentColor; }
+.record { width: 34rpx; height: 34rpx; border: 2rpx solid currentColor; border-radius: 9rpx; }
+.record::before, .record::after { content: ''; position: absolute; inset: 0; margin: auto; width: 17rpx; height: 2rpx; background: currentColor; }
+.record::after { transform: rotate(90deg); }
+.trends { border-left: 2rpx solid currentColor; border-bottom: 2rpx solid currentColor; border-radius: 0 0 0 3rpx; }
+.trends .symbol-inner { position: absolute; width: 23rpx; height: 16rpx; left: 8rpx; top: 6rpx; border-left: 3rpx solid currentColor; border-top: 3rpx solid currentColor; transform: rotate(130deg) skewX(15deg); }

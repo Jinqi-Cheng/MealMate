@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["foods"],
+  "additionalProperties": false,
+  "properties": {
+    "foods": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "grams", "kcal", "protein", "fat", "carbs", "confidence", "assumptions"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 80},
+          "grams": {"type": "number", "exclusiveMinimum": 0, "maximum": 10000},
+          "kcal": {"type": "number", "minimum": 0, "maximum": 50000},
+          "protein": {"type": "number", "minimum": 0, "maximum": 10000},
+          "fat": {"type": "number", "minimum": 0, "maximum": 10000},
+          "carbs": {"type": "number", "minimum": 0, "maximum": 10000},
+          "confidence": {"enum": ["low", "medium", "high"]},
+          "assumptions": {"type": "string", "minLength": 1, "maxLength": 300}
+        }
+      }
+    }
+  }
+}

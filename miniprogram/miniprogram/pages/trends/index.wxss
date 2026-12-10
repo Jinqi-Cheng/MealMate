@@ -1,0 +1,24 @@
+.trend-scope { margin: 0 0 16rpx; }
+.metric-list { display: flex; border-bottom: 2rpx solid var(--line); margin-bottom: 15rpx; }
+.metric { flex: 1; padding: 12rpx 4rpx; min-height: 70rpx; background: transparent; color: var(--muted); border-radius: 0; font-size: 25rpx; line-height: 1.4; }
+.metric.active { border-bottom: 4rpx solid var(--ink); color: var(--ink); font-weight: 700; }
+.chart { margin: 20rpx 0; padding: 21rpx 19rpx 14rpx; border-radius: 21rpx; background: var(--celadon); }
+.chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12rpx; }
+.chart-name { font-weight: 700; }
+.partner .chart-name { color: var(--accent); }
+.chart-scale { margin-top: 14rpx; }
+.bars { display: flex; gap: 3rpx; height: 172rpx; border-bottom: 2rpx solid #adba9d; border-top: 2rpx dashed #bdc9ae; }
+.bar-button { display: flex; min-width: 0; align-items: flex-end; justify-content: center; flex: 1; margin: 0; padding: 0 2rpx; border-radius: 0; background: transparent; }
+.bar { width: 94%; border-radius: 5rpx 5rpx 0 0; background: #4c673c; }
+.partner .bar { background: var(--accent); }
+.bar-gap { height: 3rpx; width: 20%; background: #8f9d82; }
+.chart-date { display: block; text-align: center; margin-top: 7rpx; }
+.weight-head { margin-bottom: 15rpx; }
+.private { display: block; }
+.weight-form { display: grid; gap: 12rpx; margin-bottom: 16rpx; }
+.weight-date { display: flex; justify-content: space-between; align-items: center; }
+.weight-plot { position: relative; height: 210rpx; border-top: 2rpx dashed var(--line); border-bottom: 2rpx solid var(--line); background: linear-gradient(to bottom, transparent 49%, #d5ddca 50%, transparent 51%); }
+.weight-line { position: absolute; height: 4rpx; background: #4c673c; transform-origin: left center; }
+.weight-dot { position: absolute; width: 13rpx; height: 13rpx; margin: -5rpx 0 0 -6rpx; border-radius: 50%; background: #4c673c; }
+.weight-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7rpx; padding: 14rpx 0; border-bottom: 2rpx solid var(--line); font-size: 24rpx; }
+.weight-row .button { margin: 0; padding-left: 12rpx; padding-right: 12rpx; }

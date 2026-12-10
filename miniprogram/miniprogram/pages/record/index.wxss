@@ -1,0 +1,12 @@
+.photo-pane { border-radius: 26rpx; background: var(--celadon); overflow: hidden; }
+.photo-cta { display: flex; text-align: left; gap: 26rpx; align-items: center; padding: 33rpx 25rpx; margin: 0; border-radius: 0; color: var(--surface); background: var(--ink); line-height: 1.3; }
+.photo-cta[disabled] { opacity: .66; background: var(--ink); color: var(--surface); }
+.camera-mark { position: relative; flex: 0 0 75rpx; height: 60rpx; border: 3rpx solid #e4ebd7; border-radius: 13rpx; }
+.camera-mark::before { position: absolute; content: ''; left: 13rpx; width: 23rpx; top: -10rpx; height: 7rpx; background: #e4ebd7; border-radius: 5rpx 5rpx 0 0; }
+.lens { position: absolute; inset: 0; margin: auto; width: 30rpx; height: 30rpx; border: 3rpx solid #e4ebd7; border-radius: 50%; }
+.photo-text { flex: 1; }
+.photo-sub { display: block; color: #e3ead8; font-size: 25rpx; margin-top: 7rpx; }
+.photo-arrow { font-size: 44rpx; }
+.photo-foot { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; padding: 5rpx 18rpx 5rpx 24rpx; }
+.album { padding: 8rpx 14rpx; min-height: 70rpx; margin: 0; background: transparent; color: var(--ink); font-size: 25rpx; line-height: 1.3; }
+.description { margin: 18rpx 0; height: 184rpx; }
