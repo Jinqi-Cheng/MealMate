@@ -97,16 +97,7 @@ $env:DB_ENGINE = 'sqlite'
 
 ## GitHub 版本管理
 
-项目使用 `main` 分支，远端是 [Jinqi-Cheng/MealMate](https://github.com/Jinqi-Cheng/MealMate)。GitHub 克隆下来的工作区会自动配置 `origin`。已有本地仓库首次关联时，可以在项目根目录运行以下命令。
-
-```powershell
-git status --short
-git log -1 --oneline
-git remote add origin https://github.com/Jinqi-Cheng/MealMate.git
-git push -u origin main
-```
-
-`.gitignore` 已排除真实 `.env`、SQLite、开发者工具私有配置、依赖目录和数据库备份。GitHub 只备份源代码，不保存用餐记录或生产凭据。后续每次发布记录实际 Git 提交号，用于部署和回滚。
+项目使用 `main` 分支。日常推送、拉取、换电脑克隆，以及 GitHub 连不上时的 Windows 代理排查，见 [GitHub 同步指南](docs/github-sync.md)。
 
 ## 部署和回滚
 
