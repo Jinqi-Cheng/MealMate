@@ -1,9 +1,10 @@
 import { apiBase, devDemo } from '../config';
 
-const tokenKey = 'mealmate:session';
+const tokenKey = 'mealmate:session:v2';
 const demoKey = 'mealmate:demo';
-const deletedKey = 'mealmate:account-deleted';
-let loginPending: Promise<string> | undefined;
+let loginPending: Promise<void> | undefined;
+let promptPending: Promise<boolean> | undefined;
+let authRevision = 0;
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -37,26 +38,52 @@ function loginCode(): Promise<string> {
   }));
 }
 
-function session(): Promise<string> {
-  if (accountDeleted()) return Promise.reject(new Error('账号数据已删除。'));
-  const stored = wx.getStorageSync(tokenKey) as string | undefined;
-  if (stored) return Promise.resolve(stored);
+function sessionToken(): string {
+  const token = wx.getStorageSync(tokenKey);
+  return typeof token === 'string' ? token : '';
+}
+
+export function signedIn(): boolean { return Boolean(sessionToken()); }
+export function sessionRevision(): number { return authRevision; }
+
+export const loginLabel = devDemo ? '体验登录' : '微信登录';
+
+export function signIn(): Promise<void> {
+  if (signedIn()) return Promise.resolve();
   if (!loginPending) {
     loginPending = loginCode().then((code) => request<{token: string}>('/auth/login/', 'POST', {code}))
-      .then(({token}) => { wx.setStorageSync(tokenKey, token); return token; })
+      .then(({token}) => { wx.setStorageSync(tokenKey, token); authRevision += 1; })
       .finally(() => { loginPending = undefined; });
   }
   return loginPending;
 }
 
+export function requireSignIn(reason: string): Promise<boolean> {
+  if (signedIn()) return Promise.resolve(true);
+  if (!promptPending) {
+    promptPending = new Promise<boolean>((resolve) => wx.showModal({
+      title: '登录后继续', content: reason, confirmText: loginLabel, cancelText: '暂不登录',
+      success: ({confirm}) => resolve(confirm), fail: () => resolve(false),
+    })).then(async (confirmed) => {
+      if (!confirmed) return false;
+      try { await signIn(); return true; }
+      catch (error) { wx.showToast({title: errorMessage(error), icon: 'none'}); return false; }
+    }).finally(() => { promptPending = undefined; });
+  }
+  return promptPending;
+}
+
 async function withSession<T>(operation: (token: string) => Promise<T>): Promise<T> {
-  const token = await session();
+  const token = sessionToken();
+  if (!token) throw new ApiError(401, '请先登录。');
   try {
-    return await operation(token);
+    const result = await operation(token);
+    if (sessionToken() !== token) throw new ApiError(401, '请先登录。');
+    return result;
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
-    if (wx.getStorageSync(tokenKey) === token) clearSession();
-    return operation(await session());
+    if (sessionToken() === token) clearSession();
+    throw new ApiError(401, '登录已过期，请重新登录。');
   }
 }
 
@@ -78,17 +105,22 @@ export function upload<T>(path: string): Promise<T> {
   })));
 }
 
-export function clearSession() { wx.removeStorageSync(tokenKey); }
+export function clearSession() {
+  if (signedIn()) authRevision += 1;
+  wx.removeStorageSync(tokenKey);
+}
 
-export function accountDeleted(): boolean { return wx.getStorageSync(deletedKey) === true; }
-export function finishAccountDeletion() { wx.setStorageSync(deletedKey, true); clearSession(); }
-export function enableLogin() { wx.removeStorageSync(deletedKey); }
+export async function signOut(): Promise<void> {
+  const token = sessionToken();
+  clearSession();
+  if (!token) return;
+  try { await request('/auth/logout/', 'POST', undefined, token); }
+  catch (error) { if (!(error instanceof ApiError) || error.status !== 401) throw error; }
+}
 
 export function switchDemo() {
   if (!devDemo) return;
   wx.setStorageSync(demoKey, wx.getStorageSync(demoKey) === 'demo-b' ? 'demo-a' : 'demo-b');
-  clearSession();
-  enableLogin();
 }
 
 export function errorMessage(error: unknown): string {

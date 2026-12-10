@@ -1,33 +1,42 @@
-import { api, errorMessage, upload } from '../../utils/api';
-import { emptyFood, openDraft, takeSaved } from '../../utils/draft';
-import { mealSlot, selectTab, today } from '../../utils/format';
-import { compressPhoto, pickPhoto } from '../../utils/photo';
+import { api, errorMessage, requireSignIn, signedIn } from '../../utils/api';
+import { emptyFood, openDraft } from '../../utils/draft';
+import { dayLabel, today } from '../../utils/format';
 import { Food, Source } from '../../utils/types';
 
-let temporaryPhoto = '';
-
 Page({
-  data: {description: '', busy: '', error: '', retryPhoto: false},
+  data: {description: '', busy: '', error: '', focusText: false, day: '', dateText: '', maxDay: ''},
 
-  onShow() {
-    selectTab(this, 1);
-    if (takeSaved()) this.setData({description: '', error: '', retryPhoto: false});
+  onLoad(query) {
+    const maxDay = today();
+    const requestedDay = query.day || '';
+    const parsed = new Date(`${requestedDay}T00:00:00Z`);
+    const day = requestedDay <= maxDay && Number.isFinite(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === requestedDay
+      ? requestedDay : maxDay;
+    this.setData({day, dateText: dayLabel(day), maxDay, focusText: signedIn()});
   },
 
-  onHide() {
-    temporaryPhoto = '';
-    this.setData({retryPhoto: false});
+  onHide() { this.setData({focusText: false}); },
+
+  isCurrent() {
+    const pages = getCurrentPages();
+    return pages[pages.length - 1] === this;
   },
 
   edit(description: string, foods: Food[], source: Source) {
-    openDraft({day: today(), slot: mealSlot(), source, description, foods: foods.length ? foods : [emptyFood()]});
+    if (!signedIn() || !this.isCurrent()) return;
+    openDraft({day: this.data.day, source, description, foods: foods.length ? foods : [emptyFood()]});
   },
 
   changeText(event: WechatMiniprogram.Input) { this.setData({description: event.detail.value}); },
 
+  changeDate(event: WechatMiniprogram.PickerChange) {
+    const day = String(event.detail.value);
+    this.setData({day, dateText: dayLabel(day)});
+  },
+
   async text() {
     const description = this.data.description.trim();
-    if (this.data.busy || !description) return;
+    if (this.data.busy || !description || !await requireSignIn('登录后，可以用文字记录吃过的食物。') || this.data.busy) return;
     this.setData({busy: '正在识别描述…', error: ''});
     try {
       const result = await api<{foods: Food[]}>('/recognition/text/', 'POST', {description});
@@ -37,38 +46,7 @@ Page({
     finally { this.setData({busy: ''}); }
   },
 
-  async photo(event: WechatMiniprogram.TouchEvent) {
-    if (this.data.busy) return;
-    const source = event.currentTarget.dataset.source === 'album' ? 'album' : 'camera';
-    this.setData({busy: '准备照片…', error: '', retryPhoto: false});
-    temporaryPhoto = '';
-    try {
-      const path = await pickPhoto(source);
-      if (path) {
-        temporaryPhoto = await compressPhoto(path);
-        await this.recognizePhoto();
-      }
-    } catch (error) { this.setData({error: errorMessage(error)}); }
-    finally { this.setData({busy: ''}); }
-  },
-
-  async retry() {
-    if (this.data.busy || !temporaryPhoto) return;
-    try { await this.recognizePhoto(); }
-    finally { this.setData({busy: ''}); }
-  },
-
-  async recognizePhoto() {
-    this.setData({busy: '正在识别这餐…', error: '', retryPhoto: false});
-    try {
-      const result = await upload<{foods: Food[]}>(temporaryPhoto);
-      temporaryPhoto = '';
-      if (result.foods.length) this.edit('', result.foods, 'photo');
-      else this.setData({error: '照片里没能辨认出餐食，请重拍或改用文字。'});
-    } catch (error) { this.setData({error: errorMessage(error), retryPhoto: Boolean(temporaryPhoto)}); }
-  },
-
-  manual() {
-    if (!this.data.busy) this.edit(this.data.description.trim(), [], 'manual');
+  async manual() {
+    if (!this.data.busy && await requireSignIn('登录后，可以保存你的饮食记录。')) this.edit(this.data.description.trim(), [], 'manual');
   },
 });

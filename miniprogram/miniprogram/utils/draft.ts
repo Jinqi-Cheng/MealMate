@@ -1,7 +1,6 @@
 import { Food, MealInput } from './types';
 
 let draft: MealInput | undefined;
-let recordSaved = false;
 
 export const emptyFood = (): Food => ({name: '', grams: 0, kcal: 0, protein: 0, fat: 0, carbs: 0, confidence: '', assumptions: ''});
 
@@ -14,14 +13,6 @@ export function takeDraft(): MealInput | undefined {
   const pending = draft;
   draft = undefined;
   return pending;
-}
-
-export function markSaved() { recordSaved = true; }
-
-export function takeSaved(): boolean {
-  const saved = recordSaved;
-  recordSaved = false;
-  return saved;
 }
 
 export function clientId(): string {

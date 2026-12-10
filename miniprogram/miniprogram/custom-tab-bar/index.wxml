@@ -1,6 +1,6 @@
-<view class="tabbar">
+<view wx:if="{{!hidden}}" class="tabbar">
   <button wx:for="{{items}}" wx:key="path" class="tab {{selected === index ? 'active' : ''}}" aria-role="tab" aria-label="{{item.text}}" aria-selected="{{selected === index}}" data-index="{{index}}" bindtap="choose" hover-class="pressed">
-    <view class="symbol {{item.icon}}" aria-hidden="true"><view class="symbol-inner" /></view>
+    <view class="tab-symbol"><image class="tab-icon" src="/assets/{{item.icon}}.png" aria-hidden="true" /></view>
     <text>{{item.text}}</text>
   </button>
 </view>

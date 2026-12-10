@@ -1,69 +1,96 @@
-import { api, errorMessage } from '../../utils/api';
+import { api, errorMessage, requireSignIn, signedIn } from '../../utils/api';
 import { weightChart } from '../../utils/chart';
 import { confirm, dayLabel, nutrientLabels, round, selectTab, today } from '../../utils/format';
 import { showDay } from '../../utils/navigation';
-import { Profile, Scope, TrendPoint, TrendResponse, Weight } from '../../utils/types';
+import { TrendResponse, Weight } from '../../utils/types';
 
-type Metric = typeof nutrientLabels[number]['key'];
+type TrendSource = Pick<TrendResponse, 'people'>;
+type Metric = typeof nutrientLabels[number];
+const ranges = [{days: 7, label: '近 7 天'}, {days: 30, label: '近 30 天'}];
 
-function bars(points: TrendPoint[], metric: Metric, max: number) {
-  return points.map((point) => ({
-    day: point.day, height: point.records ? Math.max(2, point[metric] / max * 100) : 0,
-    label: `${dayLabel(point.day)}，${point.records ? point[metric] : '无记录'}`,
-  }));
+function intakeChart(source: TrendSource, metric: Metric) {
+  const points = source.people.flatMap((person) => person.points).filter((point) => point.records > 0);
+  const max = Math.max(1, ...points.map((point) => point[metric.key]));
+  const series = source.people.map((person) => {
+    const logged = person.points.filter((point) => point.records > 0);
+    return {
+      role: person.role,
+      label: person.role === 'self' ? '我' : person.name,
+      average: logged.length ? round(logged.reduce((sum, point) => sum + point[metric.key], 0) / logged.length) : null,
+      byDay: new Map(logged.map((point) => [point.day, point[metric.key]])),
+    };
+  });
+  const columns = (source.people[0]?.points ?? []).map(({day}) => {
+    const bars = series.map(({role, label, byDay}) => {
+      const amount = byDay.get(day);
+      return {role, height: amount === undefined ? 0 : Math.max(2, amount / max * 100),
+        description: `${label}${amount === undefined ? '无记录' : ' ' + round(amount) + ' ' + metric.unit}`};
+    });
+    return {day, bars, label: [dayLabel(day), ...bars.map((bar) => bar.description)].join('，')};
+  });
+  return {
+    series: series.map(({role, label, average}) => ({role, label, average})),
+    columns, hasPoints: points.length > 0, max: round(max),
+  };
 }
 
 Page({
   data: {
-    loading: true, error: '', serial: 0, days: 7, scope: 'self' as Scope, metric: 'kcal' as Metric,
-    hasPartner: false, metrics: nutrientLabels, chartUnit: '千卡', chartMax: 0, dateRange: '',
-    people: [] as {role: string; name: string; average: number | null; bars: ReturnType<typeof bars>}[],
+    loading: false, guest: true, error: '', serial: 0, rangeIndex: 0, metricIndex: 0,
+    ranges, metrics: nutrientLabels, dateRange: '', source: null as TrendSource | null,
+    intake: intakeChart({people: []}, nutrientLabels[0]),
     weightForm: false, weightDay: '', maxDay: '', kg: '', savingWeight: false, weightError: '',
     weights: [] as Weight[], graph: weightChart([], '', 7), recent: [] as Weight[],
   },
 
   onShow() {
-    selectTab(this, 2);
+    selectTab(this, 1);
     this.setData({maxDay: today(), weightForm: false, weightDay: today(), weightError: '', kg: ''});
     void this.refresh();
   },
 
   async refresh() {
     const serial = this.data.serial + 1;
-    const {days, scope, metric} = this.data;
-    this.setData({serial, loading: true, error: '', people: [], weights: [], recent: [], hasPartner: false});
+    const days = ranges[this.data.rangeIndex].days;
+    const guest = !signedIn();
+    this.setData({serial, loading: !guest, guest, error: '', source: null, weights: [], recent: [],
+      intake: intakeChart({people: []}, nutrientLabels[this.data.metricIndex]), graph: weightChart([], '', days)});
+    if (guest) return;
     try {
-      const profile = await api<Profile>('/me/');
-      const selected = profile.partner ? scope : 'self';
-      const result = await api<TrendResponse>(`/trends/?days=${days}&scope=${selected}`);
+      const result = await api<TrendResponse>(`/trends/?days=${days}&scope=both`);
       if (serial !== this.data.serial) return;
-      const max = Math.max(1, ...result.people.flatMap((person) => person.points.map((point) => point[metric])));
-      const people = result.people.map((person) => {
-        const logged = person.points.filter((point) => point.records > 0);
-        const average = logged.length ? round(logged.reduce((sum, point) => sum + point[metric], 0) / logged.length) : null;
-        return {...person, average, bars: bars(person.points, metric, max)};
-      });
+      const source = {people: result.people};
       this.setData({
-        people, hasPartner: Boolean(profile.partner), scope: selected, chartMax: round(max),
+        source, intake: intakeChart(source, nutrientLabels[this.data.metricIndex]),
         dateRange: `${result.start.slice(5)} 至 ${result.end.slice(5)}`,
-        chartUnit: metric === 'kcal' ? '千卡' : '克',
         weights: result.weights, recent: [...result.weights].reverse(),
         graph: weightChart(result.weights, result.start, days),
       });
-    } catch (error) { if (serial === this.data.serial) this.setData({error: errorMessage(error)}); }
+    } catch (error) { if (serial === this.data.serial) this.setData(signedIn() ? {error: errorMessage(error)} : {guest: true}); }
     finally { if (serial === this.data.serial) this.setData({loading: false}); }
   },
 
-  changeRange(event: WechatMiniprogram.TouchEvent) { this.setData({days: Number(event.currentTarget.dataset.days)}); void this.refresh(); },
-  changeMetric(event: WechatMiniprogram.TouchEvent) { this.setData({metric: event.currentTarget.dataset.metric as Metric}); void this.refresh(); },
-  changeScope(event: WechatMiniprogram.TouchEvent) {
-    this.setData({scope: event.currentTarget.dataset.scope as Scope, weightForm: false, kg: ''});
-    void this.refresh();
+  changeRange(event: WechatMiniprogram.PickerChange) {
+    const rangeIndex = Number(event.detail.value);
+    if (!ranges[rangeIndex] || rangeIndex === this.data.rangeIndex) return;
+    this.setData({rangeIndex});
+    return this.refresh();
   },
-  openDay(event: WechatMiniprogram.TouchEvent) { showDay(String(event.currentTarget.dataset.day), this.data.scope); },
-  pickDay(event: WechatMiniprogram.PickerChange) { showDay(String(event.detail.value), this.data.scope); },
+  changeMetric(event: WechatMiniprogram.PickerChange) {
+    const metricIndex = Number(event.detail.value);
+    const metric = nutrientLabels[metricIndex];
+    if (!metric || metricIndex === this.data.metricIndex) return;
+    const {source} = this.data;
+    this.setData({metricIndex, ...(source ? {intake: intakeChart(source, metric)} : {})});
+  },
+  openDay(event: WechatMiniprogram.TouchEvent) { showDay(String(event.currentTarget.dataset.day)); },
+  pickDay(event: WechatMiniprogram.PickerChange) { showDay(String(event.detail.value)); },
 
-  openWeight() { this.setWeightDay(today()); },
+  async openWeight() {
+    if (!await requireSignIn('登录后，可以保存自己的体重曲线。')) return;
+    if (this.data.guest) await this.refresh();
+    if (signedIn()) this.setWeightDay(today());
+  },
   editWeight(event: WechatMiniprogram.TouchEvent) { this.setWeightDay(String(event.currentTarget.dataset.day)); },
   pickWeightDay(event: WechatMiniprogram.PickerChange) { this.setWeightDay(String(event.detail.value)); },
   inputWeight(event: WechatMiniprogram.Input) { this.setData({kg: event.detail.value}); },

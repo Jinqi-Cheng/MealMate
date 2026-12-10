@@ -193,6 +193,18 @@ class MealMateTests(APITestCase):
         Draft202012Validator(SCHEMA).validate(response.data)
         self.assertFalse(Meal.objects.exists())
 
+    @override_settings(AI_MOCK=True)
+    def test_mock_rice_servings_distinguish_cooked_and_raw(self):
+        for description, name, grams, kcal in (
+            ('半碗熟米饭', '熟米饭', 82.5, 107.3),
+            ('一杯生米', '生米', 150, 547.5),
+        ):
+            response = self.alice.post(f'{ROOT}/recognition/text/', {'description': description}, format='json')
+            self.assertEqual(response.status_code, 200)
+            food = response.data['foods'][0]
+            self.assertEqual((food['name'], food['grams'], food['kcal']), (name, grams, kcal))
+            Draft202012Validator(SCHEMA).validate(response.data)
+
     @override_settings(AI_MOCK=False, AI_PROVIDER='deepseek', API_BASE_URL='https://models.example.test', API_KEY='test-key', MODEL_NAME='deepseek-flash')
     @patch('meals.recognition.read_json', return_value=upstream_result([FOOD]))
     @patch('django.core.files.uploadhandler.TemporaryFileUploadHandler.new_file', side_effect=AssertionError('file written to disk'))

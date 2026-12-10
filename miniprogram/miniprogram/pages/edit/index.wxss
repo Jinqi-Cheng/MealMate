@@ -1,14 +1,25 @@
-.date-field { display: flex; justify-content: space-between; padding: 22rpx 0; border-top: 2rpx solid var(--line); border-bottom: 2rpx solid var(--line); }
-.meal-slots { margin: 19rpx 0; }
-.food-form { padding: 20rpx 0 24rpx; border-bottom: 2rpx solid var(--line); }
-.food-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13rpx; }
-.food-weight { margin: 17rpx 0; }
-.food-weight .label { display: block; font-size: 22rpx; margin-top: 6rpx; }
-.nutrient-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14rpx; }
-.assumptions { margin-top: 13rpx; }
-.add { margin: 18rpx 0 27rpx; }
-.note { height: 140rpx; }
-.edit-shell { padding-bottom: calc(227rpx + env(safe-area-inset-bottom)); }
-.delete-meal { margin-top: 25rpx; }
-.save-area { position: fixed; z-index: 4; bottom: 0; left: 0; right: 0; padding: 14rpx 36rpx calc(14rpx + env(safe-area-inset-bottom)); background: #f6f6ee; border-top: 2rpx solid var(--line); }
+.record-meta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14rpx; margin-bottom: 19rpx; }
+.meta-pick { display: flex; align-items: center; gap: 10rpx; min-height: 74rpx; padding: 12rpx 18rpx; border-radius: 19rpx; background: var(--wash); font-size: 25rpx; font-weight: 650; }
+.meta-pick .icon { width: 30rpx; height: 30rpx; }
+.estimate-note { display: block; margin: 0 0 18rpx; padding: 14rpx 18rpx; border-radius: 16rpx; background: var(--butter); color: #5f5030; }
+.food-form { margin-bottom: 13rpx; padding: 19rpx 21rpx 6rpx; border: 2rpx solid var(--line); border-radius: 27rpx; background: var(--surface); }
+.food-heading { display: flex; align-items: center; justify-content: space-between; gap: 17rpx; }
+.food-title { display: grid; min-width: 0; gap: 5rpx; overflow-wrap: anywhere; }
+.food-title .section-title { font-size: 32rpx; }
+.food-weight { display: flex; flex: none; align-items: center; gap: 9rpx; padding-right: 15rpx; border: 2rpx solid var(--line); border-radius: 18rpx; background: var(--paper); }
+.food-weight .field { width: 113rpx; min-height: 79rpx; padding-left: 12rpx; padding-right: 0; border: 0; background: transparent; font-weight: 700; text-align: right; }
+.food-weight .label { min-width: 23rpx; }
+.rice-basis { display: block; margin: 9rpx 0 0; }
+.rice-controls { display: flex; align-items: center; gap: 10rpx; margin-top: 12rpx; }
+.rice-controls .segmented { flex: 1; }
+.rice-controls .button { flex: none; }
+.details { justify-content: flex-start; min-height: 77rpx; padding-left: 0; font-size: 25rpx; }
+.nutrient-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14rpx; margin-top: 16rpx; }
+.assumptions { margin-top: 16rpx; padding: 14rpx; border-radius: 15rpx; background: var(--wash); overflow-wrap: anywhere; }
+.edit-extras { margin: 15rpx 0; }
+.edit-extras .quiet { border: 2rpx solid var(--line); background: var(--surface); color: var(--ink); }
+.note { height: 155rpx; }
+.edit-shell { padding-bottom: calc(230rpx + env(safe-area-inset-bottom)); }
+.edit-shell .delete-meal { margin-top: 22rpx; }
+.save-area { position: fixed; z-index: 4; bottom: 0; left: 0; right: 0; padding: 14rpx 36rpx calc(14rpx + env(safe-area-inset-bottom)); background: var(--paper); border-top: 2rpx solid var(--line); }
 .save-error { margin: 0 0 10rpx; }

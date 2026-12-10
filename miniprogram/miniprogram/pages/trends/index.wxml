@@ -1,40 +1,43 @@
 <view class="shell tabbed">
-  <view class="page-head">
-    <text class="title">摄入趋势</text>
-    <picker mode="date" end="{{maxDay}}" value="{{maxDay}}" bindchange="pickDay"><view class="button outline small">查日期</view></picker>
+  <view class="page-head trend-head">
+    <text class="title">趋势</text>
+    <picker mode="date" end="{{maxDay}}" value="{{maxDay}}" bindchange="pickDay" aria-label="按日期查看饮食日记">
+      <view class="calendar-trigger"><image class="icon" src="/assets/calendar.png" aria-hidden="true" /></view>
+    </picker>
   </view>
-  <view wx:if="{{hasPartner}}" class="segmented trend-scope">
-    <button class="segment {{scope === 'self' ? 'selected' : ''}}" data-scope="self" bindtap="changeScope">我</button>
-    <button class="segment {{scope === 'partner' ? 'selected' : ''}}" data-scope="partner" bindtap="changeScope">饭搭子</button>
-    <button class="segment {{scope === 'both' ? 'selected' : ''}}" data-scope="both" bindtap="changeScope">一起看</button>
-  </view>
-  <view class="segmented trend-scope">
-    <button class="segment {{days === 7 ? 'selected' : ''}}" data-days="7" bindtap="changeRange">近 7 天</button>
-    <button class="segment {{days === 30 ? 'selected' : ''}}" data-days="30" bindtap="changeRange">近 30 天</button>
-  </view>
-  <view class="metric-list">
-    <button wx:for="{{metrics}}" wx:key="key" class="metric {{metric === item.key ? 'active' : ''}}" data-metric="{{item.key}}" bindtap="changeMetric">{{item.label}}</button>
+  <view class="trend-controls">
+    <picker mode="selector" range="{{metrics}}" range-key="label" value="{{metricIndex}}" bindchange="changeMetric" aria-label="营养指标">
+      <view class="trend-choice">{{metrics[metricIndex].label}}<view class="choice-chevron" /></view>
+    </picker>
+    <picker mode="selector" range="{{ranges}}" range-key="label" value="{{rangeIndex}}" bindchange="changeRange" aria-label="时间范围">
+      <view class="trend-choice">{{ranges[rangeIndex].label}}<view class="choice-chevron" /></view>
+    </picker>
   </view>
   <block wx:if="{{error}}"><view class="notice error" aria-live="polite">{{error}}</view><button class="button outline" bindtap="refresh">重试</button></block>
-  <view wx:elif="{{loading}}" class="empty" aria-live="polite">正在整理这段时间的记录…</view>
+  <view wx:elif="{{loading}}" class="empty" aria-live="polite">正在加载…</view>
   <block wx:else>
-    <view wx:for="{{people}}" wx:key="role" wx:for-item="person" class="chart {{person.role}}">
-      <view class="chart-head">
-        <text class="chart-name">{{person.role === 'self' ? '我' : '饭搭子'}} · {{person.name}}</text>
-        <text wx:if="{{person.average !== null}}" class="label">记录日均约 {{person.average}} {{chartUnit}}</text>
-      </view>
-      <block wx:if="{{person.average !== null}}">
-        <view class="chart-scale label">{{chartMax}} {{chartUnit}}</view>
-        <view class="bars">
-          <button wx:for="{{person.bars}}" wx:key="day" wx:for-item="point" class="bar-button" aria-label="{{point.label}}" data-day="{{point.day}}" bindtap="openDay">
-            <view wx:if="{{point.height}}" class="bar" style="height: {{point.height}}%;" /><view wx:else class="bar-gap" />
+    <view class="chart">
+      <block wx:if="{{intake.hasPoints}}">
+        <text class="label">记录日均 · {{metrics[metricIndex].unit}}</text>
+        <view class="series">
+          <view wx:for="{{intake.series}}" wx:key="role" class="series-item {{item.role}}">
+            <view class="series-name"><view class="swatch" aria-hidden="true" /><text>{{item.label}}</text></view>
+            <text class="numeral average">{{item.average === null ? '—' : '约 ' + item.average}}</text>
+          </view>
+        </view>
+        <view class="chart-scale label">{{intake.max}} {{metrics[metricIndex].unit}}</view>
+        <view class="bars {{rangeIndex ? 'dense' : ''}} {{intake.series.length > 1 ? 'paired' : ''}}">
+          <button wx:for="{{intake.columns}}" wx:key="day" wx:for-item="column" class="bar-button" aria-label="{{column.label}}" data-day="{{column.day}}" bindtap="openDay" hover-class="button-hover">
+            <view wx:for="{{column.bars}}" wx:for-item="bar" wx:key="role" class="bar-slot">
+              <view wx:if="{{bar.height}}" class="bar {{bar.role}}" style="{{'height:' + bar.height + '%'}}" />
+            </view>
           </button>
         </view>
       </block>
-      <view wx:else class="empty">这段时间还没有饮食记录。</view>
-      <view class="label chart-date">{{dateRange}}</view>
+      <view wx:else class="chart-empty"><text class="label">{{guest ? '记录饮食后就能查看趋势' : '这段时间还没有饮食记录'}}</text></view>
+      <text wx:if="{{!guest}}" class="label chart-date">{{dateRange}}</text>
     </view>
-    <view wx:if="{{scope !== 'partner'}}" class="rule">
+    <view class="rule">
       <view class="page-head weight-head"><view><text class="section-title">体重曲线</text><text class="label private">仅自己可见</text></view><button class="button small primary" bindtap="openWeight">记体重</button></view>
       <view wx:if="{{weightForm}}" class="weight-form">
         <picker mode="date" value="{{weightDay}}" end="{{maxDay}}" bindchange="pickWeightDay"><view class="field weight-date">{{weightDay}} <text class="label">选择日期 ›</text></view></picker>
@@ -44,8 +47,8 @@
       <view wx:if="{{weightError}}" class="notice error" aria-live="polite">{{weightError}}</view>
       <block wx:if="{{recent.length}}">
         <view class="weight-plot" aria-label="体重随日期变化，具体数值见下方记录">
-          <view wx:for="{{graph.lines}}" wx:key="day" class="weight-line" style="left: {{item.x}}%; top: {{item.y}}%; width: {{item.length}}rpx; transform: rotate({{item.angle}}deg);" />
-          <view wx:for="{{graph.points}}" wx:key="day" class="weight-dot" style="left: {{item.x}}%; top: {{item.y}}%;" />
+          <view wx:for="{{graph.lines}}" wx:key="day" class="weight-line" style="{{'left:' + item.x + '%;top:' + item.y + '%;width:' + item.length + 'rpx;transform:rotate(' + item.angle + 'deg)'}}" />
+          <view wx:for="{{graph.points}}" wx:key="day" class="weight-dot" style="{{'left:' + item.x + '%;top:' + item.y + '%'}}" />
         </view>
         <view wx:for="{{recent}}" wx:key="day" class="weight-row">
           <text>{{item.day}}</text><text class="numeral">{{item.kg}} 公斤</text>

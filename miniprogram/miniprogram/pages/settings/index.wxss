@@ -1,11 +1,24 @@
-.pair-section { padding: 21rpx; background: var(--celadon); border-radius: 21rpx; }
-.pair-line { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
-.pairing-note { display: block; margin: 7rpx 0 15rpx; }
-.invite-code { display: flex; align-items: center; justify-content: space-between; gap: 9rpx; padding: 12rpx 14rpx; border-radius: 13rpx; background: var(--surface); }
-.invite-code .numeral { font-size: 37rpx; font-weight: 700; overflow-wrap: anywhere; }
-.join-row { display: flex; align-items: stretch; gap: 13rpx; margin-top: 18rpx; }
+.account-panel { display: grid; gap: 19rpx; margin-bottom: 26rpx; padding: 23rpx; border: 2rpx solid #f0dea3; border-radius: 30rpx; background: var(--butter); }
+.signed-panel { display: flex; align-items: center; justify-content: space-between; gap: 12rpx; }
+.signed-panel .button { flex: none; border-color: transparent; }
+.identity { display: flex; flex: 1; align-items: center; gap: 16rpx; min-width: 0; }
+.identity-copy { min-width: 0; overflow-wrap: anywhere; }
+.avatar { display: flex; flex: none; align-items: center; justify-content: center; width: 82rpx; height: 82rpx; border-radius: 50%; background: var(--surface); }
+.avatar .icon { width: 45rpx; height: 45rpx; }
+.account-note { display: block; margin-top: 5rpx; }
+.settings-list { border-top: 2rpx solid var(--line); }
+button.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 15rpx; width: 100%; min-height: 101rpx; padding: 14rpx 3rpx; border-bottom: 2rpx solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font-size: 29rpx; font-weight: 650; text-align: left; line-height: 1.35; }
+.setting-label, .settings-tail { display: flex; align-items: center; gap: 14rpx; }
+.setting-label { flex: none; }
+.settings-tail { min-width: 0; }
+.setting-label .icon { width: 33rpx; height: 33rpx; }
+.settings-value { min-width: 0; color: var(--muted); font-size: 26rpx; text-align: right; overflow-wrap: anywhere; }
+.setting-arrow { flex: none; width: 14rpx; height: 14rpx; margin-right: 7rpx; border-right: 3rpx solid var(--muted); border-bottom: 3rpx solid var(--muted); transform: rotate(-45deg); }
+.setting-arrow.open { transform: translateY(-4rpx) rotate(45deg); }
+.settings-panel { padding: 20rpx 0; border-bottom: 2rpx solid var(--line); }
+.join-row { display: flex; align-items: stretch; gap: 12rpx; }
 .join-row .field { flex: 1; min-width: 0; }
-.join-row .button { flex-shrink: 0; }
-.goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14rpx; margin: 15rpx 0; }
-.data-actions { display: grid; gap: 15rpx; }
-.dev-switch { margin-top: 25rpx; }
+.join-row .button { flex: none; }
+.goal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14rpx; margin-bottom: 15rpx; }
+.data-actions { display: grid; gap: 12rpx; }
+.profile-page .dev-switch { margin-top: 17rpx; }

@@ -1,20 +1,20 @@
 {
-  "pages": ["pages/today/index", "pages/record/index", "pages/trends/index", "pages/settings/index", "pages/edit/index"],
+  "pages": ["pages/today/index", "pages/record/index", "pages/trends/index", "pages/settings/index", "pages/partner/index", "pages/edit/index"],
   "window": {
     "navigationBarTitleText": "饭搭子",
-    "navigationBarBackgroundColor": "#F6F6EE",
+    "navigationBarBackgroundColor": "#FAF8F2",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#F6F6EE"
+    "backgroundColor": "#FAF8F2"
   },
   "tabBar": {
     "custom": true,
-    "color": "#565F50",
-    "selectedColor": "#253B29",
-    "backgroundColor": "#F6F6EE",
+    "color": "#6D6658",
+    "selectedColor": "#26251F",
+    "backgroundColor": "#FAF8F2",
     "list": [
       {"pagePath": "pages/today/index", "text": "今日"},
-      {"pagePath": "pages/record/index", "text": "记录"},
-      {"pagePath": "pages/trends/index", "text": "趋势"}
+      {"pagePath": "pages/trends/index", "text": "趋势"},
+      {"pagePath": "pages/settings/index", "text": "我的"}
     ]
   },
   "style": "v2",

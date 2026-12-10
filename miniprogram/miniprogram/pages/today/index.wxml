@@ -1,73 +1,127 @@
-<view class="shell tabbed">
-  <view class="page-head">
-    <view>
-      <text class="title">{{isToday ? '今天吃了什么' : '饮食日记'}}</text>
-    </view>
-    <button wx:if="{{!deleted}}" class="button outline small profile" bindtap="openSettings" hover-class="button-hover">饭搭子</button>
+<view class="shell tabbed diary" aria-hidden="{{addMenu}}">
+  <view class="page-head diary-head">
+    <text class="title">{{isToday ? '今日' : '饮食日记'}}</text>
+    <button class="button small profile" bindtap="openPartner" hover-class="button-hover">
+      <image class="icon people-icon" src="/assets/people.png" aria-hidden="true" />
+      <text>饭搭子</text>
+    </button>
   </view>
   <view class="date-nav">
-    <button class="date-arrow" aria-label="前一天" bindtap="previousDay">‹</button>
-    <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="changeDate" class="date-center">
-      <view class="date-button">{{dateText}} <text class="chevron">⌄</text></view>
+    <button class="date-arrow" aria-label="前一天" bindtap="previousDay" disabled="{{!!photoBusy}}" hover-class="button-hover"><view class="arrow left" /></button>
+    <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="changeDate" class="date-center" disabled="{{!!photoBusy}}">
+      <view class="date-button"><text>{{dateText}}</text><view class="arrow down" /></view>
     </picker>
-    <button class="date-arrow" aria-label="后一天" bindtap="nextDay" disabled="{{isToday}}">›</button>
+    <button class="date-arrow" aria-label="后一天" bindtap="nextDay" disabled="{{isToday || !!photoBusy}}" hover-class="button-hover"><view class="arrow right" /></button>
   </view>
-  <view wx:if="{{hasPartner}}" class="segmented scope">
-    <button class="segment {{scope === 'self' ? 'selected' : ''}}" data-scope="self" bindtap="changeScope">我</button>
-    <button class="segment {{scope === 'partner' ? 'selected' : ''}}" data-scope="partner" bindtap="changeScope">饭搭子</button>
-    <button class="segment {{scope === 'both' ? 'selected' : ''}}" data-scope="both" bindtap="changeScope">一起看</button>
+  <view wx:if="{{comparison.length}}" class="comparison">
+    <view class="comparison-row comparison-head">
+      <text class="comparison-title">当日摄入</text>
+      <view wx:for="{{people}}" wx:key="role" class="comparison-person {{item.role}}" aria-label="{{item.role === 'self' ? '我' : '饭搭子 ' + item.label}}">
+        <view class="owner-dot" aria-hidden="true" />
+        <text class="comparison-name">{{item.label}}</text>
+      </view>
+    </view>
+    <view wx:for="{{comparison}}" wx:key="key" wx:for-item="metric" class="comparison-row {{metric.key === 'kcal' ? 'comparison-energy' : ''}}">
+      <text class="comparison-label">{{metric.label}}<text class="unit"> {{metric.unit}}</text></text>
+      <view wx:for="{{metric.cells}}" wx:key="role" wx:for-item="cell" class="comparison-cell {{cell.role}}">
+        <text class="numeral">{{cell.value}}</text>
+        <text wx:if="{{cell.goal}}" class="comparison-goal">目标 {{cell.goal}}</text>
+      </view>
+    </view>
+    <text wx:if="{{hasEstimates}}" class="comparison-note">含估算</text>
   </view>
-  <block wx:if="{{deleted}}">
-    <view class="notice">账号数据已删除。重新登录会创建一份新的饮食日记。</view>
-    <button class="button primary" bindtap="signIn">微信登录</button>
+  <view wx:elif="{{guest || loading || error}}" class="nutrition-inner">
+      <view class="nutrition-hero">
+        <view class="energy-copy">
+          <text class="person-name">当日摄入</text>
+          <view class="energy"><text class="numeral energy-value">—</text><text class="energy-unit">千卡</text></view>
+        </view>
+        <image class="plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <view class="macros">
+        <view wx:for="{{macroLabels}}" wx:key="key" class="macro {{item.key}}">
+          <text class="macro-label">{{item.label}}</text><text class="numeral macro-value">—</text>
+        </view>
+      </view>
+  </view>
+  <block wx:else>
+    <view wx:for="{{people}}" wx:key="role" class="nutrition-inner">
+      <view class="nutrition-hero">
+        <view class="energy-copy">
+          <text class="person-name">当日摄入</text>
+          <view class="energy"><text class="numeral energy-value">{{item.kcal}}</text><text class="energy-unit">千卡</text></view>
+          <text wx:if="{{item.estimated}}" class="estimate">含估算</text>
+        </view>
+        <image class="plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <view wx:if="{{item.goal.kcal}}" class="energy-goal">
+        <view class="energy-rail"><view class="energy-fill" style="{{'width:' + item.progress + '%'}}" /></view>
+        <text class="micro">目标 {{item.goal.kcal}} 千卡</text>
+      </view>
+      <view class="macros">
+        <view class="macro {{macro.key}}" wx:for="{{item.nutrients}}" wx:for-item="macro" wx:key="key">
+          <text class="macro-label">{{macro.label}}</text>
+          <view><text class="numeral macro-value">{{macro.value}}</text><text class="unit"> {{macro.unit}}</text></view>
+          <text wx:if="{{macro.goal}}" class="micro">目标 {{macro.goal}} 克</text>
+        </view>
+      </view>
+    </view>
   </block>
-  <block wx:elif="{{error}}">
+
+  <view class="log-head">
+    <text class="section-title">饮食记录</text>
+    <button class="add-record {{photoBusy ? 'working' : ''}}" aria-label="添加饮食记录" aria-expanded="{{addMenu}}" bindtap="addRecord" disabled="{{!!photoBusy}}" hover-class="button-hover">
+      <view class="plus" aria-hidden="true" />
+    </button>
+  </view>
+  <view wx:if="{{photoBusy}}" class="notice" aria-live="polite">{{photoBusy}}</view>
+  <view wx:if="{{photoError}}" class="notice error" aria-live="polite">{{photoError}}</view>
+  <button wx:if="{{retryPhoto}}" class="button outline" bindtap="retry" disabled="{{!!photoBusy}}">重试照片</button>
+  <block wx:if="{{error}}">
     <view class="notice error" aria-live="polite">{{error}}</view>
     <button class="button outline" bindtap="refresh">重试</button>
   </block>
-  <view wx:elif="{{loading}}" class="empty" aria-live="polite">正在打开饮食日记…</view>
-  <block wx:else>
-    <view wx:if="{{people.length}}" class="nutrition {{people.length === 2 ? 'shared' : ''}}">
-      <view class="nutrition-inner {{item.role}}" wx:for="{{people}}" wx:key="role">
-        <text class="person-name">{{item.owner}}</text>
-        <view class="energy">
-          <text class="numeral energy-value">{{item.kcal}}</text>
-          <text class="label">{{item.estimated ? '千卡 · 含估算' : '千卡'}}</text>
-        </view>
-        <block wx:if="{{item.goal.kcal}}">
-          <view class="energy-rail"><view class="energy-fill" style="width: {{item.progress}}%;" /></view>
-          <text class="label goal">每日目标 {{item.goal.kcal}} 千卡</text>
-        </block>
-        <view class="macros">
-          <view class="macro" wx:for="{{item.nutrients}}" wx:for-item="macro" wx:key="key">
-            <text class="label">{{macro.label}}</text>
-            <view><text class="numeral macro-value">{{macro.value}}</text> <text class="unit">{{macro.unit}}</text></view>
-            <text wx:if="{{macro.goal}}" class="unit">目标 {{macro.goal}} 克</text>
-          </view>
-        </view>
+  <view wx:elif="{{loading}}" class="empty" aria-live="polite">正在加载…</view>
+  <view wx:elif="{{!records.length}}" class="log-empty">
+    <image class="icon log-symbol" src="/assets/book.png" aria-hidden="true" />
+    <text class="label">{{guest ? '登录后可保存记录' : isToday ? '今天还没有记录' : '这天还没有记录'}}</text>
+  </view>
+  <view wx:for="{{records}}" wx:key="id" wx:for-item="record">
+    <button class="record-row" data-id="{{record.id}}" bindtap="openRecord" hover-class="button-hover">
+      <view class="record-copy">
+        <text class="record-food">{{record.foodNames}}</text>
+        <view class="record-owner {{record.canEdit ? 'mine' : 'buddy'}}"><text class="owner-dot" /><text>{{record.owner}}</text></view>
+      </view>
+      <view class="record-energy">
+        <text class="numeral">{{record.estimated ? '约 ' : ''}}{{record.kcal}}</text><text class="unit"> 千卡</text>
+      </view>
+      <view class="arrow {{record.expanded ? 'down' : 'right'}}" aria-hidden="true" />
+    </button>
+    <view wx:if="{{record.expanded}}" class="record-detail">
+      <view wx:for="{{record.foods}}" wx:key="index" class="food-detail">
+        <view>{{item.name}} · {{item.portionLabel}} · {{item.kcal}} 千卡</view>
+        <view class="label">蛋白质 {{item.protein}} 克 · 脂肪 {{item.fat}} 克 · 碳水 {{item.carbs}} 克</view>
+        <view wx:if="{{item.assumptions}}" class="label">估算依据 {{item.assumptions}}</view>
       </view>
     </view>
-    <view class="log-head">
-      <text class="section-title">餐食记录</text>
-      <button wx:if="{{scope !== 'partner'}}" class="button primary small" bindtap="startRecord" hover-class="button-hover">＋ 记一餐</button>
+  </view>
+</view>
+<view wx:if="{{addMenu}}" class="add-overlay" catchtouchmove="keepAddMenu">
+  <view class="add-scrim" bindtap="closeAddMenu" aria-hidden="true" />
+  <view class="add-sheet" aria-role="dialog" aria-modal="true" aria-label="添加记录">
+    <text class="section-title">添加记录</text>
+    <view class="add-options">
+      <button class="add-option" data-method="camera" bindtap="chooseRecord" hover-class="button-hover">
+        <image class="icon" src="/assets/camera.png" aria-hidden="true" /><text>拍照</text>
+      </button>
+      <button class="add-option" data-method="album" bindtap="chooseRecord" hover-class="button-hover">
+        <image class="icon" src="/assets/album.png" aria-hidden="true" /><text>相册</text>
+      </button>
+      <button class="add-option" data-method="text" bindtap="chooseRecord" hover-class="button-hover">
+        <image class="icon" src="/assets/pencil.png" aria-hidden="true" /><text>文字</text>
+      </button>
     </view>
-    <view wx:if="{{!groups.length}}" class="empty">{{scope === 'partner' ? '这一天还没有共享的餐食。' : '这一天还没有记录。'}}</view>
-    <view wx:for="{{groups}}" wx:key="value" class="meal-group" wx:for-item="group" wx:for-index="groupIndex">
-      <text class="meal-label">{{group.label}}</text>
-      <view wx:for="{{group.meals}}" wx:key="id" wx:for-item="meal" wx:for-index="mealIndex">
-        <button class="meal-line" data-id="{{meal.id}}" data-own="{{meal.canEdit}}" data-group="{{groupIndex}}" data-index="{{mealIndex}}" bindtap="openMeal" hover-class="button-hover">
-          <view class="meal-copy"><text class="meal-food">{{meal.foodNames}}</text><text class="label">{{meal.owner}}</text></view>
-          <view class="meal-energy"><text class="numeral">{{meal.kcal}}</text><text class="label"> {{meal.estimated ? '千卡（估算）' : '千卡'}}</text></view>
-          <text class="chevron" aria-hidden="true">{{meal.expanded ? '⌄' : '›'}}</text>
-        </button>
-        <view wx:if="{{meal.expanded}}" class="meal-detail">
-          <view wx:for="{{meal.foods}}" wx:key="index" class="meal-food-detail">
-            <view>{{item.name}} · {{item.grams}} 克 · {{item.kcal}} 千卡</view>
-            <view class="label">蛋白质 {{item.protein}} 克 · 脂肪 {{item.fat}} 克 · 碳水 {{item.carbs}} 克</view>
-            <view wx:if="{{item.assumptions}}" class="label">估算依据 {{item.assumptions}}</view>
-          </view>
-        </view>
-      </view>
-    </view>
-  </block>
+    <text class="label sheet-note">照片会交给 AI 服务商识别</text>
+    <button class="button quiet sheet-cancel" bindtap="closeAddMenu" hover-class="button-hover">取消</button>
+  </view>
 </view>

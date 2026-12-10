@@ -1,0 +1,51 @@
+<view class="shell partner-page">
+  <view class="page-head"><text class="title">饭搭子</text></view>
+  <view wx:if="{{guest}}" class="partner-panel">
+    <view class="partner-hero">
+      <view class="partner-copy"><text class="section-title">一起记吃过的东西</text><text class="label">登录后，可以邀请一位饭搭子。</text></view>
+      <image class="partner-plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+    <button class="button primary" bindtap="login" hover-class="button-hover">{{loginLabel}}</button>
+  </view>
+  <block wx:elif="{{profile.partner}}">
+    <view class="partner-panel">
+      <view class="partner-hero">
+        <view class="partner-copy"><text class="section-title">{{profile.partner.name}}</text><text class="label">你们可以查看彼此在绑定期间的饮食记录。</text></view>
+        <image class="partner-plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <button class="button primary" bindtap="together" hover-class="button-hover">一起看今天</button>
+    </view>
+    <button class="button quiet danger unlink" bindtap="unlink" disabled="{{busy}}" hover-class="button-hover">解除绑定</button>
+  </block>
+  <block wx:elif="{{profile}}">
+    <view class="partner-panel">
+      <view class="partner-hero">
+        <view class="partner-copy"><text class="section-title">邀请饭搭子</text><text class="label">绑定后，你们可以查看彼此在绑定期间的饮食记录。</text></view>
+        <image class="partner-plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
+      </view>
+      <block wx:if="{{inviteCode}}">
+        <view class="invite-code">
+          <input wx:if="{{showInviteInput}}" class="numeral invite-value" value="{{inviteCode}}" focus="{{focusInviteInput}}" selection-start="0" selection-end="{{inviteCode.length}}" maxlength="{{inviteCode.length}}" bindinput="keepInviteCode" bindblur="blurInvite" aria-label="邀请码文本框" />
+          <text wx:else class="numeral invite-value" user-select="{{true}}">{{inviteCode}}</text>
+        </view>
+        <view class="invite-actions">
+          <button class="button primary small" bindtap="copyInvite" aria-label="复制邀请码" hover-class="button-hover">{{copyStatus === 'copied' ? '已复制' : '复制邀请码'}}</button>
+          <button class="button outline small" bindtap="selectInvite" aria-label="选中邀请码" hover-class="button-hover">选中邀请码</button>
+        </view>
+        <text wx:if="{{showInviteInput}}" class="label" aria-live="polite">{{copyStatus === 'manual' ? '自动复制失败。' : ''}}电脑可在文本框内按 Ctrl+A、Ctrl+C，手机可用文本选择菜单复制。</text>
+        <text class="label invite-expiry">24 小时内有效，可使用一次</text>
+      </block>
+      <button wx:else class="button primary" bindtap="newInvite" disabled="{{busy}}" hover-class="button-hover">生成邀请码</button>
+    </view>
+    <view class="join-section">
+      <text class="section-title">我有邀请码</text>
+      <view class="join-row">
+        <input class="field" maxlength="10" value="{{joinCode}}" placeholder="填入对方的邀请码" placeholder-class="field-placeholder" aria-label="对方的邀请码" bindinput="inputCode" />
+        <button class="button outline small" bindtap="join" disabled="{{busy || joinCode.length !== 10}}" hover-class="button-hover">接受邀请</button>
+      </view>
+    </view>
+  </block>
+  <view wx:elif="{{busy}}" class="empty" aria-live="polite">正在读取饭搭子…</view>
+  <view wx:if="{{error}}" class="notice error" aria-live="polite">{{error}}</view>
+  <button wx:if="{{!guest && !profile && !busy}}" class="button outline" bindtap="load">重试</button>
+</view>

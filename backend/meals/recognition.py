@@ -23,9 +23,13 @@ PROMPT = (
     '只输出 JSON 对象，单位依次为克、千卡、克、克、克。只给每种食物一份估算，'
     '已明确给出的重量优先采用，菜名和依据用中文。置信度反映识别与估量的不确定性，'
     '说明份量、烹饪油和配料等依据及未知项。估算到一位小数以内。'
+    '普通白米单独识别为生米或熟米饭。只有明确为未煮的米才用生米，普通米饭用熟米饭。'
+    '未提供重量或容器大小时，1 量米杯生米按 180 mL、约 150 克估算，'
+    '1 家用碗熟米饭按 250 mL 松盛、约 165 克估算。半杯或半碗按比例折算。'
+    '分别使用生米和熟米饭的营养数值，在 assumptions 写明容量和装填假设。粥、炒饭等按实际食物估算。'
     '看不出餐食或无法辨认时返回 {"foods":[]}。'
-    '示例 {"foods":[{"name":"熟米饭","grams":150,"kcal":174,"protein":4,"fat":0.5,'
-    '"carbs":39,"confidence":"medium","assumptions":"按一小碗熟米饭估算，碗容量未知。"}]}。'
+    '示例 {"foods":[{"name":"熟米饭","grams":165,"kcal":214.5,"protein":4.4,"fat":0.5,'
+    '"carbs":46.5,"confidence":"medium","assumptions":"按 250 mL 家用碗松盛估算。"}]}。'
     '遵循以下结构：' + json.dumps(SCHEMA, ensure_ascii=False, separators=(',', ':'))
 )
 NUMBER_KEYS = ('grams', 'kcal', 'protein', 'fat', 'carbs')
@@ -125,12 +129,25 @@ def parse_result(response):
         raise RecognitionInvalid() from None
 
 
+def mock_recognition(description):
+    text = ''.join((description or '').split())
+    raw = any(term in text for term in ('生米', '生大米', '未煮的米', '大米生重'))
+    if raw:
+        name, basis = '生米', '180 mL 量米杯平盛，1 杯约 150 克'
+        values = (150, 547.5, 10.695, 0.99, 119.925)
+        half = '半杯' in text or '0.5杯' in text
+    else:
+        name, basis = '熟米饭', '250 mL 家用碗松盛，1 碗约 165 克'
+        values = (165, 214.5, 4.4385, 0.462, 46.4805)
+        half = '半碗' in text or '0.5碗' in text
+    multiplier = 0.5 if half else 1
+    amounts = {key: math.floor(value * multiplier * 10 + 0.5) / 10 for key, value in zip(NUMBER_KEYS, values)}
+    return {'foods': [{'name': name, **amounts, 'confidence': 'medium', 'assumptions': f'开发模式示例。{basis}。'}]}
+
+
 def recognize(account, *, description=None, photo=None):
     if settings.AI_MOCK:
-        return {'foods': [{
-            'name': '熟米饭', 'grams': 150, 'kcal': 174, 'protein': 4, 'fat': 0.5, 'carbs': 39,
-            'confidence': 'medium', 'assumptions': '开发模式示例。按一小碗熟米饭估算。',
-        }]}
+        return mock_recognition(description)
     if not settings.API_BASE_URL or not settings.API_KEY or not settings.MODEL_NAME:
         raise RecognitionUnavailable()
     reserve_call(account)

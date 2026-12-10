@@ -1,25 +1,18 @@
-<view class="shell tabbed">
-  <view class="page-head"><text class="title">记一餐</text></view>
-  <view class="photo-pane">
-    <button class="photo-cta" data-source="camera" bindtap="photo" disabled="{{!!busy}}" hover-class="button-hover">
-      <view class="camera-mark" aria-hidden="true"><view class="lens" /></view>
-      <view class="photo-text"><text class="section-title">拍照识别</text><text class="photo-sub">拍下这餐，核对后保存</text></view>
-      <text class="photo-arrow" aria-hidden="true">›</text>
-    </button>
-    <view class="photo-foot">
-      <text class="label">照片将发送给 AI 服务商</text>
-      <button class="album" data-source="album" bindtap="photo" disabled="{{!!busy}}">从相册选</button>
-    </view>
+<view class="shell text-record">
+  <view class="page-head record-head">
+    <text class="title">吃了什么？</text>
   </view>
-  <view class="rule">
-    <text class="section-title">用文字记录</text>
-    <textarea class="field description" value="{{description}}" maxlength="500" aria-label="描述吃了什么" placeholder="一碗米饭，200g 番茄牛腩" bindinput="changeText" disabled="{{!!busy}}" />
-    <view class="actions">
-      <button class="button outline" bindtap="manual" disabled="{{!!busy}}" hover-class="button-hover">手动填写</button>
-      <button class="button" bindtap="text" disabled="{{!!busy || !description}}" hover-class="button-hover">识别描述</button>
-    </view>
+  <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="changeDate" disabled="{{!!busy}}" class="record-date">
+    <view class="button small"><image class="icon" src="/assets/calendar.png" aria-hidden="true" />{{dateText}}<text class="label">⌄</text></view>
+  </picker>
+  <view class="composer">
+    <textarea class="field description" value="{{description}}" focus="{{focusText}}" maxlength="500" aria-label="描述吃了什么" placeholder="比如一碗熟米饭、几块番茄牛腩" placeholder-class="field-placeholder" bindinput="changeText" disabled="{{!!busy}}" />
+    <view class="composer-foot"><text class="label">大概的份量也可以</text><text class="label numeral">{{description.length}} / 500</text></view>
+  </view>
+  <view class="record-submit">
+    <button class="button primary" bindtap="text" disabled="{{!!busy || !description}}" loading="{{!!busy}}" hover-class="button-hover">识别并核对</button>
+    <button class="button quiet" bindtap="manual" disabled="{{!!busy}}" hover-class="button-hover">手动填写</button>
   </view>
   <view wx:if="{{busy}}" class="notice" aria-live="polite">{{busy}}</view>
   <view wx:if="{{error}}" class="notice error" aria-live="polite">{{error}}</view>
-  <button wx:if="{{retryPhoto}}" class="button outline" bindtap="retry" disabled="{{!!busy}}">重试这张照片</button>
 </view>

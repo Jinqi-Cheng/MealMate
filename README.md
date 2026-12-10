@@ -1,6 +1,6 @@
 # MealMate 饭搭子
 
-给两个人一起用的微信小程序。拍照或写一句话，核对 AI 的食物和份量估算，再保存成一餐。绑定饭搭子后，可以一起看各自的饮食记录。体重和个人目标仅本人可见。
+给两个人一起用的微信小程序。拍照或写一句话，核对 AI 的食物和份量估算，再保存到当天的饮食记录。绑定饭搭子后，可以一起看各自的饮食记录。体重和个人目标仅本人可见。
 
 ## 项目结构
 
@@ -8,7 +8,7 @@
 MealMate/
 ├─ backend/
 │  ├─ config/               Django 与 REST API 配置
-│  ├─ meals/                登录、绑定、餐食、目标、体重和 AI 识别
+│  ├─ meals/                登录、绑定、饮食记录、目标、体重和 AI 识别
 │  │  ├─ migrations/        Django 数据库迁移
 │  │  ├─ recognition.schema.json
 │  │  └─ tests.py
@@ -44,7 +44,7 @@ npm ci
 npm run typecheck
 ```
 
-在微信开发者工具中导入 `miniprogram/`。项目默认使用游客 AppID 和开发模式的本地地址。模拟器联调 `127.0.0.1` 时，可在该项目的本地设置中临时跳过域名校验。记录页的模拟识别固定返回一份米饭样例。用「饭搭子 → 生成邀请码」，复制代码后切换本地体验账号再接受邀请，可验证双方视角。体验账号和模拟识别仅在后端开发模式且各自开关开启时生效。
+在微信开发者工具中导入 `miniprogram/`。项目默认使用游客 AppID 和开发模式的本地地址。模拟器联调 `127.0.0.1` 时，可在该项目的本地设置中临时跳过域名校验。打开小程序即可浏览，点击「我的 → 体验登录」或从记录入口确认登录后，可保存记录。点「今日」饮食记录旁的「＋」，选择拍照、相册或文字。模拟识别可用「一杯生米」「半碗熟米饭」试用份量换算。用「今日 → 饭搭子 → 生成邀请码」复制代码，再从「我的」切换本地体验账号并接受邀请。绑定后，首页并排显示两人的当日摄入，趋势页在同一张图上显示双方数据。体验账号和模拟识别由各自的后端开发开关控制。
 
 在项目根目录运行后端测试和迁移检查。
 
@@ -60,7 +60,7 @@ $env:DB_ENGINE = 'sqlite'
 1. 用 MealMate 自己的正式小程序 AppID 导入项目，在后端设置 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。小程序直接调用 `wx.login`，后端换取 OpenID，所以无需另建微信云函数或准备一个微信登录接口。
 2. 在 `miniprogram/miniprogram/config.ts` 将 `RELEASE_API` 更新为 MealMate 的 HTTPS `/api/v1` 地址。要在开发版也连正式配置，设置 `LOCAL_DEMO = false`。体验版和正式版始终使用 `RELEASE_API`。
 3. 在微信公众平台分别配置相同的 HTTPS **request 合法域名**和 **uploadFile 合法域名**。填写主机名，实际请求路径由小程序拼接。开发者工具恢复 TLS 和域名校验。
-4. 在用户隐私保护指引中声明相机、相册选择和照片用途，写清食物照片和文字发给哪家 AI 服务商、其处理和留存条款，以及数据导出和删除入口。用两名授权体验者验证登录、相机、相册、分享导出和绑定。
+4. 在用户隐私保护指引中声明相机、相册选择、照片用途，以及用户点击「复制」时将邀请码写入剪贴板。写清食物照片和文字发给哪家 AI 服务商、其处理和留存条款，以及数据导出和删除入口。用两名授权体验者验证登录、相机、相册、邀请码复制、分享导出和绑定。[微信小程序隐私指引适配说明](https://cloud.tencent.com/document/product/1301/97930)
 
 ## 环境变量
 
@@ -83,6 +83,8 @@ $env:DB_ENGINE = 'sqlite'
 
 拍照和文字接口使用相同的 JSON Schema。模型提取食物、重量、热量、三大营养素、置信度和估算依据。识别结果先进入可编辑草稿。微信登录码、昵称、体重、目标和饭搭子关系不会发送给模型。线上模型通过服务端直接调用 OpenAI 兼容 Chat Completions。
 
+米饭份量按生熟分别估算。生米用 180 mL 量米杯，平盛一杯约 150 克。熟米饭用 250 mL 家用碗，松盛一碗约 165 克。生熟各用对应的普通白米营养参考值。实际重量受米种、含水量和盛装方式影响，核对页可按小数份量记录，也可切换为克。[象印量米杯说明](https://www.zojirushi.co.jp/toiawase/TR_PDF/NPZW.pdf#page=4) · [USDA 米饭重量和营养参考](https://www.ars.usda.gov/ARSUserFiles/oc/np/NutritiveValueofFoods/NutritiveValueofFoods.pdf#page=56)
+
 - **阿里云百炼。** 方案默认候选为 `qwen3-vl-flash` 非思考模式。将控制台为实际业务空间和地域提供的兼容模式地址填入 `API_BASE_URL`，`AI_PROVIDER=dashscope`。官方文档列出图片输入和 JSON Object 支持。[视觉输入](https://help.aliyun.com/zh/model-studio/vision) · [结构化输出](https://help.aliyun.com/zh/model-studio/qwen-structured-output)
 - **DeepSeek。** 可以设置 `AI_PROVIDER=deepseek`、`API_BASE_URL=https://api.deepseek.com`、`MODEL_NAME=deepseek-flash`，并在环境变量里填入自己的 API Key。这个模型的 Chat Completions 支持内联图片和 JSON 输出。[视觉输入](https://api-docs.deepseek.com/guides/vision/) · [JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)
 - 真金钥第一次联调时，先各用一条测试文字和一张无个人信息的测试照片验证所选 API 基地址、模型和 JSON 模式，再用两部手机验证速度与识别质量。
@@ -91,16 +93,16 @@ $env:DB_ENGINE = 'sqlite'
 
 **第三方留存由服务商和实际账户条款决定。** DeepSeek 开放平台隐私政策第六、七章说明平台处理 API 的输入、输出和图片，并可能在去标识化等条件下将输入输出用于模型及服务改进，另有书面约定时以约定为准。百炼国际站公开政策说明推理输入输出默认保留不超过 30 天，并按条件提供零持久化留存选项。需单独核对所选账号、地域、模型和调用方式适用的政策。请将最终选用的服务商及条款写入小程序隐私指引。[DeepSeek 开放平台政策](https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html) · [百炼国际站数据留存政策](https://www.alibabacloud.com/help/zh/model-studio/data-retention-policy)
 
-用户可导出自己的 JSON 数据，或删除账号、餐食、目标、体重和关联会话。数据库备份按部署者设置的保留窗口到期，恢复备份时需保留已执行的删除结果。
+用户可导出自己的 JSON 数据，也可以删除饮食记录或账号。删除账号会一并删除个人目标、体重和会话。数据库备份按部署者设置的保留窗口到期，恢复备份时需保留已执行的删除结果。
 
 ## GitHub 版本管理
 
-本地使用独立 Git 仓库和 `main` 分支。确认备份后，在 GitHub 建一个私有空仓库。复核提交内容后绑定实际远端。
+项目使用 `main` 分支，远端是 [Jinqi-Cheng/MealMate](https://github.com/Jinqi-Cheng/MealMate)。GitHub 克隆下来的工作区会自动配置 `origin`。已有本地仓库首次关联时，可以在项目根目录运行以下命令。
 
 ```powershell
 git status --short
 git log -1 --oneline
-git remote add origin https://github.com/OWNER/REPOSITORY.git
+git remote add origin https://github.com/Jinqi-Cheng/MealMate.git
 git push -u origin main
 ```
 
