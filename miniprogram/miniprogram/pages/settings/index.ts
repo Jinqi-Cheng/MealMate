@@ -1,17 +1,21 @@
 import { devDemo } from '../../config';
-import { api, clearSession, errorMessage, loginLabel, signedIn, signIn, signOut, switchDemo } from '../../utils/api';
-import { confirm, nutrientLabels, selectTab, today } from '../../utils/format';
+import { api, clearSession, errorMessage, loginLabel, signedIn, signIn, signOut, switchDemo, takeGoalSetup } from '../../utils/api';
+import { confirm, selectTab, today } from '../../utils/format';
 import { openPartner } from '../../utils/navigation';
-import { Nutrients, Profile } from '../../utils/types';
+import { Profile } from '../../utils/types';
 
-type Field = keyof Nutrients;
-const blankGoal = () => ({kcal: '', protein: '', fat: '', carbs: ''});
+type PersonalGoal = {kcal: number; weight_kg: number | null};
+const blankGoal = () => ({kcal: '', weight_kg: ''});
+const fields = [
+  {key: 'kcal', label: '每日热量', unit: '千卡', min: 0.1, max: 50000},
+  {key: 'weight_kg', label: '目标体重', unit: '公斤', min: 1, max: 650},
+] as const;
 
 Page({
   data: {
     loading: false, busy: '', error: '', devDemo, loginLabel, authenticated: false,
     profile: null as Profile | null, name: '', panel: '',
-    goal: blankGoal(), fields: nutrientLabels, hasGoal: false,
+    goal: blankGoal(), fields, hasGoal: false,
   },
 
   onShow() { selectTab(this, 2); void this.refresh(); },
@@ -23,13 +27,14 @@ Page({
     try {
       const profile = await api<Profile>('/me/');
       this.setData({profile, name: profile.name});
+      if (takeGoalSetup()) await this.loadGoal();
     } catch (error) { this.setData({authenticated: signedIn(), error: errorMessage(error)}); }
     finally { this.setData({loading: false}); }
   },
 
   inputName(event: WechatMiniprogram.Input) { this.setData({name: event.detail.value}); },
   inputGoal(event: WechatMiniprogram.Input) {
-    const key = event.currentTarget.dataset.field as Field;
+    const key = event.currentTarget.dataset.field as keyof PersonalGoal;
     this.setData({[`goal.${key}`]: event.detail.value});
   },
 
@@ -68,31 +73,32 @@ Page({
 
   partner() { return openPartner(); },
 
+  async loadGoal() {
+    const result = await api<{goal: PersonalGoal | null}>('/me/goals/');
+    const goal = blankGoal();
+    for (const {key} of fields) goal[key] = result.goal?.[key] ? String(result.goal[key]) : '';
+    this.setData({panel: 'goal', goal, hasGoal: Boolean(result.goal)});
+  },
+
   togglePanel(event: WechatMiniprogram.TouchEvent) {
     if (this.data.busy || !this.data.profile) return;
     const panel = String(event.currentTarget.dataset.panel);
     if (this.data.panel === panel) { this.setData({panel: '', error: ''}); return; }
     if (panel !== 'goal') { this.setData({panel, error: ''}); return; }
-    return this.run('读取营养目标', async () => {
-      const result = await api<{goal: Nutrients | null}>('/me/goals/');
-      const goal = blankGoal();
-      for (const {key} of nutrientLabels) goal[key] = result.goal?.[key] ? String(result.goal[key]) : '';
-      this.setData({panel, goal, hasGoal: Boolean(result.goal)});
-    });
+    return this.run('读取目标', () => this.loadGoal());
   },
 
   saveGoal() {
     return this.run('保存目标', async () => {
-      const goal = {} as Nutrients;
-      for (const {key, label} of nutrientLabels) {
+      for (const {key, label, min, max} of fields) {
         const input = this.data.goal[key].trim();
         const amount = Number(input);
-        if ((input && !/^\d+(?:\.\d)?$/.test(input)) || amount > (key === 'kcal' ? 50000 : 10000)) {
-          throw new Error(`请检查${label}目标，最多保留一位小数。`);
+        if (input && (!/^\d+(?:\.\d)?$/.test(input) || amount < min || amount > max)) {
+          throw new Error(`${label}请输入 ${min} 至 ${max}，最多一位小数。`);
         }
-        goal[key] = amount;
       }
-      if (!Object.values(goal).some((value) => value > 0)) throw new Error('请至少填写一项目标。');
+      const goal: PersonalGoal = {kcal: Number(this.data.goal.kcal), weight_kg: Number(this.data.goal.weight_kg) || null};
+      if (!goal.kcal && !goal.weight_kg) throw new Error('请至少填写一项目标。');
       await api('/me/goals/', 'PUT', goal);
       this.setData({hasGoal: true});
       wx.showToast({title: '目标已保存', icon: 'success'});

@@ -9,10 +9,10 @@ from .models import Food, Meal
 NUTRIENTS = ('kcal', 'protein', 'fat', 'carbs')
 
 
-def amount(minimum=0, maximum=10000):
+def amount(minimum=0, maximum=10000, **kwargs):
     return serializers.DecimalField(
         max_digits=7, decimal_places=1, min_value=Decimal(str(minimum)),
-        max_value=Decimal(str(maximum)), coerce_to_string=False,
+        max_value=Decimal(str(maximum)), coerce_to_string=False, **kwargs,
     )
 
 
@@ -29,6 +29,13 @@ class NutrientValues(serializers.Serializer):
     protein = amount()
     fat = amount()
     carbs = amount()
+
+
+class GoalValues(NutrientValues):
+    protein = amount(required=False)
+    fat = amount(required=False)
+    carbs = amount(required=False)
+    weight_kg = amount(minimum=1, maximum=650, required=False, allow_null=True)
 
 
 class FoodValues(NutrientValues):

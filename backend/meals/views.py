@@ -14,7 +14,7 @@ from . import dashboard, pairing
 from .identity import login_account
 from .models import Goal, Meal, Weight
 from .recognition import PhotoTooLarge, prepare_photo, recognize
-from .serializers import DayQuery, MealCreate, MealInput, MealOutput, NutrientValues, PastOrTodayField, TrendQuery, WeightInput, read, store_foods
+from .serializers import DayQuery, GoalValues, MealCreate, MealInput, MealOutput, NUTRIENTS, PastOrTodayField, TrendQuery, WeightInput, read, store_foods
 
 
 class LoginInput(serializers.Serializer):
@@ -63,7 +63,7 @@ def health(request):
 @permission_classes([AllowAny])
 @throttle_classes([LoginThrottle])
 def login(request):
-    return Response({'token': login_account(read(LoginInput, request.data)['code'])})
+    return Response(login_account(read(LoginInput, request.data)['code']))
 
 
 @api_view(['POST'])
@@ -88,13 +88,16 @@ def profile(request):
 @api_view(['GET', 'PUT', 'DELETE'])
 def goals(request):
     if request.method == 'PUT':
-        goal, _ = Goal.objects.update_or_create(account=request.user, defaults=read(NutrientValues, request.data))
+        values = read(GoalValues, request.data)
+        goal, _ = Goal.objects.update_or_create(
+            account=request.user, defaults=values, create_defaults=dict.fromkeys(NUTRIENTS, 0) | values,
+        )
     elif request.method == 'DELETE':
         Goal.objects.filter(account=request.user).delete()
         return Response(status=204)
     else:
         goal = Goal.objects.filter(account=request.user).first()
-    return Response({'goal': NutrientValues(goal).data if goal else None})
+    return Response({'goal': GoalValues(goal).data if goal else None})
 
 
 @api_view(['POST'])
@@ -175,7 +178,7 @@ def export_data(request):
     weights = Weight.objects.filter(account=user).order_by('day').values('day', 'kg')
     return Response({
         'version': 1, 'exported_at': timezone.now(), 'profile': {'name': user.name},
-        'goal': NutrientValues(goal).data if goal else None,
+        'goal': GoalValues(goal).data if goal else None,
         'meals': MealOutput(meals, many=True).data, 'weights': list(weights),
     })
 

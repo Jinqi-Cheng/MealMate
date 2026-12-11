@@ -46,6 +46,7 @@ class Nutrients(models.Model):
 
 class Goal(Nutrients):
     account = models.OneToOneField(Account, on_delete=models.CASCADE, related_name='goal')
+    weight_kg = models.DecimalField(max_digits=5, decimal_places=1, null=True, blank=True)
 
 
 class Meal(models.Model):

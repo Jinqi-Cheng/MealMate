@@ -83,7 +83,7 @@ Page({
   },
 
   async unlink() {
-    if (!await confirm('解除饭搭子绑定？', '解除后，双方会立即失去查看对方饮食记录的权限。')) return;
+    if (!await confirm('解除饭搭子绑定？', '解除后，双方将停止共享饮食、体重和目标。')) return;
     await this.run(async () => { await api('/pair/', 'DELETE'); await this.refreshProfile(); });
   },
 

@@ -1,10 +1,13 @@
-import { apiBase, devDemo } from '../config';
+import { apiBase, devDemo, usesLocalBackend } from '../config';
 
-const tokenKey = 'mealmate:session:v2';
+const tokenKey = usesLocalBackend && !devDemo ? 'mealmate:session:wechat-local' : 'mealmate:session:v2';
 const demoKey = 'mealmate:demo';
-let loginPending: Promise<void> | undefined;
+const settingsRoute = 'pages/settings/index';
+type LoginOutcome = 'signed-in' | 'setting-goals';
+let loginPending: Promise<LoginOutcome> | undefined;
 let promptPending: Promise<boolean> | undefined;
 let authRevision = 0;
+let openGoals = false;
 
 type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
@@ -48,25 +51,80 @@ export function sessionRevision(): number { return authRevision; }
 
 export const loginLabel = devDemo ? '体验登录' : '微信登录';
 
-export function signIn(): Promise<void> {
-  if (signedIn()) return Promise.resolve();
-  if (!loginPending) {
-    loginPending = loginCode().then((code) => request<{token: string}>('/auth/login/', 'POST', {code}))
-      .then(({token}) => { wx.setStorageSync(tokenKey, token); authRevision += 1; })
-      .finally(() => { loginPending = undefined; });
+async function setFirstNickname() {
+  let title = '给自己取个昵称';
+  while (true) {
+    const name = await new Promise<string | null>((resolve) => wx.showModal({
+      title, editable: true, placeholderText: '饭搭子会看到这个昵称', confirmText: '保存', cancelText: '稍后',
+      success: ({confirm, content}) => resolve(confirm ? (content || '').trim() : null),
+      fail: () => resolve(null),
+    }));
+    if (name === null) return;
+    if (!name || [...name].length > 24) {
+      title = '昵称请输入 1 到 24 个字';
+      continue;
+    }
+    try { await api('/me/', 'PUT', {name}); }
+    catch (error) {
+      if (!signedIn()) throw error;
+      wx.showToast({title: '昵称未保存，可在「我的」修改', icon: 'none'});
+    }
+    return;
   }
+}
+
+async function offerGoalSetup(): Promise<LoginOutcome> {
+  const accepted = await new Promise<boolean>((resolve) => wx.showModal({
+    title: '设置我的目标', content: '每日热量和目标体重',
+    confirmText: '去设置', cancelText: '稍后',
+    success: ({confirm}) => resolve(confirm), fail: () => resolve(false),
+  }));
+  if (!accepted) return 'signed-in';
+
+  openGoals = true;
+  const pages = getCurrentPages();
+  if (pages[pages.length - 1]?.route === settingsRoute) return 'setting-goals';
+  const switched = await new Promise<boolean>((resolve) => wx.switchTab({
+    url: '/' + settingsRoute,
+    success: () => resolve(true),
+    fail: () => resolve(false),
+  }));
+  if (switched) return 'setting-goals';
+  openGoals = false;
+  wx.showToast({title: '可在「我的」设置目标', icon: 'none'});
+  return 'signed-in';
+}
+
+export function takeGoalSetup(): boolean {
+  const requested = openGoals;
+  openGoals = false;
+  return requested;
+}
+
+export function signIn(): Promise<LoginOutcome> {
+  if (loginPending) return loginPending;
+  if (signedIn()) return Promise.resolve('signed-in');
+  loginPending = loginCode().then((code) => request<{token: string; needs_nickname?: boolean}>('/auth/login/', 'POST', {code}))
+    .then(async ({token, needs_nickname}) => {
+      wx.setStorageSync(tokenKey, token);
+      authRevision += 1;
+      if (!needs_nickname) return 'signed-in';
+      await setFirstNickname();
+      return offerGoalSetup();
+    })
+    .finally(() => { loginPending = undefined; });
   return loginPending;
 }
 
 export function requireSignIn(reason: string): Promise<boolean> {
-  if (signedIn()) return Promise.resolve(true);
+  if (signedIn()) return loginPending ? loginPending.then((outcome) => outcome === 'signed-in', () => false) : Promise.resolve(true);
   if (!promptPending) {
     promptPending = new Promise<boolean>((resolve) => wx.showModal({
       title: '登录后继续', content: reason, confirmText: loginLabel, cancelText: '暂不登录',
       success: ({confirm}) => resolve(confirm), fail: () => resolve(false),
     })).then(async (confirmed) => {
       if (!confirmed) return false;
-      try { await signIn(); return true; }
+      try { return await signIn() === 'signed-in'; }
       catch (error) { wx.showToast({title: errorMessage(error), icon: 'none'}); return false; }
     }).finally(() => { promptPending = undefined; });
   }
@@ -107,6 +165,7 @@ export function upload<T>(path: string): Promise<T> {
 
 export function clearSession() {
   if (signedIn()) authRevision += 1;
+  openGoals = false;
   wx.removeStorageSync(tokenKey);
 }
 

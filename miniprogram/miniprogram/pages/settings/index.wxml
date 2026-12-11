@@ -30,13 +30,13 @@
         <button class="button primary small" bindtap="saveName" disabled="{{!!busy}}">保存</button>
       </view>
       <button class="settings-row" data-panel="goal" bindtap="togglePanel" disabled="{{!!busy}}" aria-expanded="{{panel === 'goal'}}" hover-class="button-hover">
-        <view class="setting-label"><image class="icon" src="/assets/target.png" aria-hidden="true" /><text>每日营养目标</text></view><view class="setting-arrow {{panel === 'goal' ? 'open' : ''}}" />
+        <view class="setting-label"><image class="icon" src="/assets/target.png" aria-hidden="true" /><text>我的目标</text></view><view class="setting-arrow {{panel === 'goal' ? 'open' : ''}}" />
       </button>
       <view wx:if="{{panel === 'goal'}}" class="settings-panel">
         <view class="goal-grid">
           <view wx:for="{{fields}}" wx:key="key">
             <text class="field-label">{{item.label}}（{{item.unit}}）</text>
-            <input class="field" type="digit" value="{{goal[item.key]}}" data-field="{{item.key}}" aria-label="{{item.label}}目标，{{item.unit}}" bindinput="inputGoal" />
+            <input class="field" type="digit" value="{{goal[item.key]}}" data-field="{{item.key}}" aria-label="{{item.label}}，{{item.unit}}" bindinput="inputGoal" />
           </view>
         </view>
         <view class="actions">

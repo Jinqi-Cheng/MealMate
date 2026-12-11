@@ -39,7 +39,8 @@ class SessionAuthentication(BaseAuthentication):
 
 
 def login_account(code):
-    if settings.DEV_LOGIN and code in {'demo-a', 'demo-b'}:
+    is_demo = settings.DEV_LOGIN and code in {'demo-a', 'demo-b'}
+    if is_demo:
         openid, name = f'local-only:{code}', {'demo-a': '小谷', 'demo-b': '阿禾'}[code]
     else:
         if not settings.WECHAT_APP_ID or not settings.WECHAT_APP_SECRET:
@@ -60,9 +61,9 @@ def login_account(code):
         if payload.get('errcode') or not isinstance(openid, str) or not 1 <= len(openid) <= 128:
             raise LoginUnavailable()
         name = '饭搭子'
-    account, _ = Account.objects.get_or_create(openid=openid, defaults={'name': name})
+    account, created = Account.objects.get_or_create(openid=openid, defaults={'name': name})
     token = secrets.token_urlsafe(32)
     now = timezone.now()
     Session.objects.filter(account=account, expires_at__lte=now).delete()
     Session.objects.create(account=account, digest=hashlib.sha256(token.encode()).hexdigest(), expires_at=now + timedelta(days=30))
-    return token
+    return {'token': token, 'needs_nickname': created and not is_demo}

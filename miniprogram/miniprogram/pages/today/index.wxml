@@ -13,22 +13,36 @@
     </picker>
     <button class="date-arrow" aria-label="后一天" bindtap="nextDay" disabled="{{isToday || !!photoBusy}}" hover-class="button-hover"><view class="arrow right" /></button>
   </view>
-  <view wx:if="{{comparison.length}}" class="comparison">
-    <view class="comparison-row comparison-head">
-      <text class="comparison-title">当日摄入</text>
-      <view wx:for="{{people}}" wx:key="role" class="comparison-person {{item.role}}" aria-label="{{item.role === 'self' ? '我' : '饭搭子 ' + item.label}}">
-        <view class="owner-dot" aria-hidden="true" />
-        <text class="comparison-name">{{item.label}}</text>
+  <view wx:if="{{people.length === 2}}" class="nutrition-inner paired-nutrition">
+    <view class="paired-heading">
+      <view class="paired-caption">
+        <text class="person-name">当日摄入</text>
+        <text wx:if="{{people[0].estimated || people[1].estimated}}" class="estimate">含估算</text>
+      </view>
+      <image class="paired-plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
+    </view>
+    <view class="paired-energy">
+      <view wx:for="{{people}}" wx:key="role" class="paired-person {{item.role}}">
+        <view class="paired-name"><view class="owner-dot" aria-hidden="true" /><text>{{item.label}}</text></view>
+        <view class="energy" aria-label="{{item.label + '，' + item.kcal + ' 千卡' + (item.goal ? '，目标 ' + item.goal.target + ' 千卡' : '')}}">
+          <text class="numeral energy-value">{{item.kcal}}</text>
+          <text class="energy-unit">{{item.goal ? '/ ' + item.goal.target + ' 千卡' : '千卡'}}</text>
+        </view>
+        <view wx:if="{{item.goal}}" class="energy-rail paired-rail" aria-hidden="true"><view class="energy-fill" style="{{'width:' + item.goal.progress + '%'}}" /></view>
       </view>
     </view>
-    <view wx:for="{{comparison}}" wx:key="key" wx:for-item="metric" class="comparison-row {{metric.key === 'kcal' ? 'comparison-energy' : ''}}">
-      <text class="comparison-label">{{metric.label}}<text class="unit"> {{metric.unit}}</text></text>
-      <view wx:for="{{metric.cells}}" wx:key="role" wx:for-item="cell" class="comparison-cell {{cell.role}}">
-        <text class="numeral">{{cell.value}}</text>
-        <text wx:if="{{cell.goal}}" class="comparison-goal">目标 {{cell.goal}}</text>
+    <view class="paired-macros">
+      <view class="paired-macro-row paired-macro-header">
+        <view aria-hidden="true" />
+        <text wx:for="{{macroLabels}}" wx:key="key" class="macro-label {{item.key}}">{{item.label}}</text>
+      </view>
+      <view wx:for="{{people}}" wx:key="role" wx:for-item="person" class="paired-macro-row">
+        <text class="paired-macro-name">{{person.label}}</text>
+        <view wx:for="{{person.nutrients}}" wx:key="key" wx:for-item="macro" class="paired-macro-value" aria-label="{{person.label + '，' + macro.label + ' ' + macro.value + ' 克'}}">
+          <text class="numeral">{{macro.value}}</text><text class="unit">克</text>
+        </view>
       </view>
     </view>
-    <text wx:if="{{hasEstimates}}" class="comparison-note">含估算</text>
   </view>
   <view wx:elif="{{guest || loading || error}}" class="nutrition-inner">
       <view class="nutrition-hero">
@@ -49,20 +63,21 @@
       <view class="nutrition-hero">
         <view class="energy-copy">
           <text class="person-name">当日摄入</text>
-          <view class="energy"><text class="numeral energy-value">{{item.kcal}}</text><text class="energy-unit">千卡</text></view>
+          <view class="energy" aria-label="{{item.goal ? item.kcal + ' 千卡，目标 ' + item.goal.target + ' 千卡' : item.kcal + ' 千卡'}}">
+            <text class="numeral energy-value">{{item.kcal}}</text>
+            <text class="energy-unit">{{item.goal ? '/ ' + item.goal.target + ' 千卡' : '千卡'}}</text>
+          </view>
           <text wx:if="{{item.estimated}}" class="estimate">含估算</text>
         </view>
         <image class="plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
       </view>
-      <view wx:if="{{item.goal.kcal}}" class="energy-goal">
-        <view class="energy-rail"><view class="energy-fill" style="{{'width:' + item.progress + '%'}}" /></view>
-        <text class="micro">目标 {{item.goal.kcal}} 千卡</text>
+      <view wx:if="{{item.goal}}" class="energy-goal">
+        <view class="energy-rail" aria-hidden="true"><view class="energy-fill" style="{{'width:' + item.goal.progress + '%'}}" /></view>
       </view>
       <view class="macros">
         <view class="macro {{macro.key}}" wx:for="{{item.nutrients}}" wx:for-item="macro" wx:key="key">
           <text class="macro-label">{{macro.label}}</text>
           <view><text class="numeral macro-value">{{macro.value}}</text><text class="unit"> {{macro.unit}}</text></view>
-          <text wx:if="{{macro.goal}}" class="micro">目标 {{macro.goal}} 克</text>
         </view>
       </view>
     </view>

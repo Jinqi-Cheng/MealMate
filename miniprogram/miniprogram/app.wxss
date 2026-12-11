@@ -13,6 +13,8 @@ page {
   --honey: #ffd76a;
   --apricot: #f9dfcf;
   --accent: #a33d2b;
+  --self-series: #af692e;
+  --partner-series: #855a76;
 }
 view, text, input, textarea, button { box-sizing: border-box; }
 .shell button { margin: 0; }

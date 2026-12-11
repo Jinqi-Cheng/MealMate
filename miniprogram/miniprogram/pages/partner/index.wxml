@@ -10,7 +10,7 @@
   <block wx:elif="{{profile.partner}}">
     <view class="partner-panel">
       <view class="partner-hero">
-        <view class="partner-copy"><text class="section-title">{{profile.partner.name}}</text><text class="label">你们可以查看彼此在绑定期间的饮食记录。</text></view>
+        <view class="partner-copy"><text class="section-title">{{profile.partner.name}}</text><text class="label">共享饮食、体重和目标。</text></view>
         <image class="partner-plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
       </view>
       <button class="button primary" bindtap="together" hover-class="button-hover">一起看今天</button>
@@ -20,7 +20,7 @@
   <block wx:elif="{{profile}}">
     <view class="partner-panel">
       <view class="partner-hero">
-        <view class="partner-copy"><text class="section-title">邀请饭搭子</text><text class="label">绑定后，你们可以查看彼此在绑定期间的饮食记录。</text></view>
+        <view class="partner-copy"><text class="section-title">邀请饭搭子</text><text class="label">绑定后，可互看历史饮食、目标和近期体重。</text></view>
         <image class="partner-plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
       </view>
       <block wx:if="{{inviteCode}}">

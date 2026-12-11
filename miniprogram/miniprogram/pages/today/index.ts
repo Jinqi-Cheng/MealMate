@@ -13,30 +13,22 @@ function containsEstimate(record: Meal) {
   return record.source !== 'manual' || record.foods.some((food) => Boolean(food.assumptions));
 }
 
+function energyGoal(kcal: number, target?: number) {
+  if (!target) return null;
+  return {target, progress: Math.min(100, kcal / target * 100)};
+}
+
 function formatPerson(person: DayPerson) {
-  const kcalGoal = person.goal?.kcal;
   return {
     role: person.role,
     label: person.role === 'self' ? '我' : person.name,
-    goal: person.goal,
+    goal: energyGoal(person.totals.kcal, person.goal?.kcal),
     kcal: round(person.totals.kcal),
     estimated: person.records.some(containsEstimate),
-    progress: kcalGoal ? Math.min(100, person.totals.kcal / kcalGoal * 100) : 0,
     nutrients: macroLabels.map(({key, label, unit}) => ({
-      key, label, unit, value: round(person.totals[key]), goal: person.goal?.[key] || 0,
+      key, label, unit, value: round(person.totals[key]),
     })),
   };
-}
-
-function comparison(people: DayPerson[]) {
-  return people.length < 2 ? [] : nutrientLabels.map((metric) => ({
-    ...metric,
-    cells: people.map((person) => ({
-      role: person.role,
-      value: round(person.totals[metric.key]),
-      goal: person.goal?.[metric.key] || 0,
-    })),
-  }));
 }
 
 function formatRecord(record: Meal, person: DayPerson) {
@@ -64,7 +56,6 @@ Page({
     loading: false, error: '', guest: true,
     addMenu: false, photoBusy: '', photoError: '', retryPhoto: false,
     people: [] as ReturnType<typeof formatPerson>[], macroLabels,
-    comparison: [] as ReturnType<typeof comparison>, hasEstimates: false,
     records: [] as ReturnType<typeof formatRecord>[],
   },
 
@@ -97,7 +88,7 @@ Page({
     const serial = this.data.serial + 1;
     const {day} = this.data;
     const guest = !signedIn();
-    this.setData({serial, loading: !guest, error: '', people: [], records: [], comparison: [], hasEstimates: false, guest});
+    this.setData({serial, loading: !guest, error: '', people: [], records: [], guest});
     if (guest) return;
     try {
       const result = await api<DayResponse>(`/day/?day=${day}&scope=both`);
@@ -105,7 +96,7 @@ Page({
       const records = result.people.flatMap((person) => person.records.map((record) => formatRecord(record, person)));
       records.sort((first, second) => second.id - first.id);
       const people = result.people.map(formatPerson);
-      this.setData({people, records, comparison: comparison(result.people), hasEstimates: people.some((person) => person.estimated)});
+      this.setData({people, records});
     } catch (error) {
       if (serial === this.data.serial) this.setData(signedIn() ? {error: errorMessage(error)} : {guest: true});
     } finally {
