@@ -1,14 +1,41 @@
-const maxBytes = 2 * 1024 * 1024;
+import { privacyMessage } from './privacy';
 
-export function pickPhoto(source: 'camera' | 'album'): Promise<string | null> {
-  return new Promise((resolve, reject) => wx.chooseMedia({
-    count: 1, mediaType: ['image'], sourceType: [source], sizeType: ['compressed'],
-    success: ({tempFiles}) => resolve(tempFiles[0]?.tempFilePath || null),
-    fail: ({errMsg}) => {
-      if (errMsg.includes('cancel')) resolve(null);
-      else reject(new Error(source === 'camera' ? '无法打开相机，请检查权限或从相册选择。' : '无法读取相册，请检查权限后重试。'));
-    },
-  }));
+const maxBytes = 2 * 1024 * 1024;
+type PhotoSource = 'camera' | 'album';
+type PhotoSettings = 'system' | 'miniProgram';
+
+export class PhotoPermissionError extends Error {
+  constructor(message: string, readonly settings: PhotoSettings) { super(message); }
+}
+
+export async function pickPhoto(source: PhotoSource): Promise<string | null> {
+  try {
+    return await new Promise<string | null>((resolve, reject) => wx.chooseMedia({
+      count: 1, mediaType: ['image'], sourceType: [source], sizeType: ['compressed'],
+      success: ({tempFiles}) => resolve(tempFiles[0]?.tempFilePath || null),
+      fail: reject,
+    }));
+  } catch (error) {
+    const failure = error as WechatMiniprogram.GeneralCallbackResult;
+    const privacy = privacyMessage(failure);
+    if (privacy) throw new Error(privacy);
+    if (/cancel/i.test(failure.errMsg)) return null;
+
+    const system = typeof wx.getAppAuthorizeSetting === 'function' ? wx.getAppAuthorizeSetting() : undefined;
+    const status = source === 'camera' ? system?.cameraAuthorized : system?.albumAuthorized;
+    if (status === 'denied') {
+      const permission = source === 'camera' ? '相机' : '照片';
+      throw new PhotoPermissionError(`请在手机设置里允许微信访问${permission}，再试一次。`, 'system');
+    }
+    if (source === 'camera' && /auth|permission|denied/i.test(failure.errMsg)) {
+      const cameraAllowed = await new Promise<boolean | undefined>((resolve) => wx.getSetting({
+        success: ({authSetting}) => resolve(authSetting['scope.camera']),
+        fail: () => resolve(undefined),
+      }));
+      if (cameraAllowed === false) throw new PhotoPermissionError('请在小程序设置里打开相机权限。', 'miniProgram');
+    }
+    throw new Error(source === 'camera' ? '相机暂时无法打开，请重试或从相册选择。' : '相册暂时无法打开，请重试。');
+  }
 }
 
 export async function compressPhoto(path: string): Promise<string> {

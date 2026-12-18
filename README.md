@@ -70,7 +70,7 @@ $env:DB_ENGINE = 'sqlite'
 1. 用 MealMate 自己的正式小程序 AppID 导入项目，在后端设置 `WECHAT_APP_ID` 和 `WECHAT_APP_SECRET`。小程序直接调用 `wx.login`，后端换取 OpenID，所以无需另建微信云函数或准备一个微信登录接口。
 2. 在 `miniprogram/miniprogram/config.ts` 将 `RELEASE_API` 更新为 MealMate 的 HTTPS `/api/v1` 地址。要在开发版也连正式配置，设置 `USE_LOCAL_BACKEND = false`。体验版和正式版始终使用 `RELEASE_API`。
 3. 在微信公众平台分别配置相同的 HTTPS **request 合法域名**和 **uploadFile 合法域名**。填写主机名，实际请求路径由小程序拼接。开发者工具恢复 TLS 和域名校验。
-4. 在用户隐私保护指引中声明相机、相册选择、照片用途，以及用户点击「复制」时将邀请码写入剪贴板。写清食物照片和文字发给哪家 AI 服务商、其处理和留存条款，以及数据导出和删除入口。用两名授权体验者验证登录、相机、相册、邀请码复制、分享导出和绑定。[微信小程序隐私指引适配说明](https://cloud.tencent.com/document/product/1301/97930)
+4. 在微信公众平台的「用户隐私保护指引」中声明「选中的照片或视频信息」和「剪贴板」，确认当前体验版使用的指引已生效。说明用户通过相机或相册提交食物照片用于识别，点「复制邀请码」时小程序把邀请码写入剪贴板。写清食物照片和文字发给哪家 AI 服务商、其处理和留存条款，以及数据导出和删除入口。用两名授权体验者验证登录、相机、相册、邀请码复制、分享导出和绑定。[微信小程序隐私指引适配说明](https://cloud.tencent.com/document/product/1301/97930)
 
 ## 环境变量
 
@@ -93,7 +93,7 @@ $env:DB_ENGINE = 'sqlite'
 
 拍照和文字接口使用相同的 JSON Schema。模型提取食物、重量、热量、三大营养素、置信度和估算依据。识别结果先进入可编辑草稿。微信登录码、昵称、体重、目标和饭搭子关系不会发送给模型。线上模型通过服务端直接调用 OpenAI 兼容 Chat Completions。
 
-米饭份量按生熟分别估算。生米用 180 mL 量米杯，平盛一杯约 150 克。熟米饭用 250 mL 家用碗，松盛一碗约 165 克。生熟各用对应的普通白米营养参考值。实际重量受米种、含水量和盛装方式影响，核对页可按小数份量记录，也可切换为克。[象印量米杯说明](https://www.zojirushi.co.jp/toiawase/TR_PDF/NPZW.pdf#page=4) · [USDA 米饭重量和营养参考](https://www.ars.usda.gov/ARSUserFiles/oc/np/NutritiveValueofFoods/NutritiveValueofFoods.pdf#page=56)
+所有食物在核对页和日记中都使用克。生米和熟米饭分别使用对应的营养参考值。文字可以输入实测克数，也可以描述容积或大小供 AI 估算。没有明确容器大小时，生米按 180 mL 量米杯平盛一杯约 150 克，熟米饭按 250 mL 家用碗松盛一碗约 165 克。实际重量受米种、含水量和盛装方式影响。[象印量米杯说明](https://www.zojirushi.co.jp/toiawase/TR_PDF/NPZW.pdf#page=4) · [USDA 米饭重量和营养参考](https://www.ars.usda.gov/ARSUserFiles/oc/np/NutritiveValueofFoods/NutritiveValueofFoods.pdf#page=56)
 
 - **阿里云百炼。** 方案默认候选为 `qwen3-vl-flash` 非思考模式。将控制台为实际业务空间和地域提供的兼容模式地址填入 `API_BASE_URL`，`AI_PROVIDER=dashscope`。官方文档列出图片输入和 JSON Object 支持。[视觉输入](https://help.aliyun.com/zh/model-studio/vision) · [结构化输出](https://help.aliyun.com/zh/model-studio/qwen-structured-output)
 - **DeepSeek。** 可以设置 `AI_PROVIDER=deepseek`、`API_BASE_URL=https://api.deepseek.com`、`MODEL_NAME=deepseek-flash`，并在环境变量里填入自己的 API Key。这个模型的 Chat Completions 支持内联图片和 JSON 输出。[视觉输入](https://api-docs.deepseek.com/guides/vision/) · [JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)

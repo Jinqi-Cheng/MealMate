@@ -4,6 +4,7 @@
 .record-date .icon { width: 30rpx; height: 30rpx; }
 .composer { overflow: hidden; border: 2rpx solid var(--line); border-radius: 29rpx; background: var(--surface); }
 .description { display: block; height: 240rpx; padding: 24rpx; border: 0; border-radius: 0; line-height: 1.58; }
-.composer-foot { display: flex; justify-content: space-between; gap: 8rpx; padding: 13rpx 24rpx 17rpx; border-top: 2rpx solid var(--wash); }
+.composer-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 18rpx; padding: 13rpx 24rpx 17rpx; border-top: 2rpx solid var(--wash); }
+.composer-foot .count { flex: none; white-space: nowrap; }
 .record-submit { margin-top: 23rpx; }
 .record-submit .quiet { margin-top: 7rpx; }

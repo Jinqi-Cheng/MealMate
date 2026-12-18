@@ -1,12 +1,14 @@
 import { api, errorMessage, loginLabel, requireSignIn, signedIn } from '../../utils/api';
 import { confirm, today } from '../../utils/format';
 import { showDay } from '../../utils/navigation';
+import { privacyMessage } from '../../utils/privacy';
 import { Profile } from '../../utils/types';
 
 Page({
   data: {
     profile: null as Profile | null, guest: true, busy: false, error: '',
-    inviteCode: '', joinCode: '', loginLabel, copyStatus: '' as '' | 'copied' | 'manual',
+    inviteCode: '', joinCode: '', loginLabel, copyStatus: '' as '' | 'copied',
+    copying: false, copyError: '',
     showInviteInput: false, focusInviteInput: false,
   },
 
@@ -42,27 +44,30 @@ Page({
   newInvite() {
     return this.run(async () => {
       const result = await api<{code: string}>('/pair/invite/', 'POST');
-      this.setData({inviteCode: result.code, copyStatus: '', showInviteInput: false, focusInviteInput: false});
+      this.setData({inviteCode: result.code, copyStatus: '', copyError: '', showInviteInput: false, focusInviteInput: false});
     });
   },
 
-  copyInvite() {
+  async copyInvite() {
     const code = this.data.inviteCode;
-    if (!code) return;
-    if (typeof wx.setClipboardData !== 'function') {
-      this.setData({copyStatus: 'manual'});
-      this.selectInvite();
-      return;
-    }
-    wx.setClipboardData({
-      data: code,
-      success: () => { if (this.data.inviteCode === code) this.setData({copyStatus: 'copied'}); },
-      fail: () => {
-        if (this.data.inviteCode !== code) return;
-        this.setData({copyStatus: 'manual'});
+    if (!code || this.data.copying) return;
+    this.setData({copying: true, copyStatus: '', copyError: ''});
+    try {
+      if (typeof wx.setClipboardData !== 'function') throw new Error('当前微信版本无法写入剪贴板。');
+      await new Promise<void>((resolve, reject) => wx.setClipboardData({
+        data: code,
+        success: () => resolve(),
+        fail: (error) => reject(new Error(privacyMessage(error) ?? '微信暂时无法写入剪贴板。')),
+      }));
+      if (this.data.inviteCode === code) this.setData({copyStatus: 'copied', showInviteInput: false, focusInviteInput: false});
+    } catch (error) {
+      if (this.data.inviteCode === code) {
+        this.setData({copyError: errorMessage(error)});
         this.selectInvite();
-      },
-    });
+      }
+    } finally {
+      this.setData({copying: false});
+    }
   },
 
   selectInvite() {

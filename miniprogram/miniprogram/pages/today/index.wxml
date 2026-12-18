@@ -91,6 +91,7 @@
   </view>
   <view wx:if="{{photoBusy}}" class="notice" aria-live="polite">{{photoBusy}}</view>
   <view wx:if="{{photoError}}" class="notice error" aria-live="polite">{{photoError}}</view>
+  <button wx:if="{{photoSettings === 'miniProgram' || (photoSettings === 'system' && canOpenAppSettings)}}" class="button outline" bindtap="openPhotoSettings">打开权限设置</button>
   <button wx:if="{{retryPhoto}}" class="button outline" bindtap="retry" disabled="{{!!photoBusy}}">重试照片</button>
   <block wx:if="{{error}}">
     <view class="notice error" aria-live="polite">{{error}}</view>
@@ -114,7 +115,7 @@
     </button>
     <view wx:if="{{record.expanded}}" class="record-detail">
       <view wx:for="{{record.foods}}" wx:key="index" class="food-detail">
-        <view>{{item.name}} · {{item.portionLabel}} · {{item.kcal}} 千卡</view>
+        <view>{{item.name}} · {{item.grams}} 克 · {{item.kcal}} 千卡</view>
         <view class="label">蛋白质 {{item.protein}} 克 · 脂肪 {{item.fat}} 克 · 碳水 {{item.carbs}} 克</view>
         <view wx:if="{{item.assumptions}}" class="label">估算依据 {{item.assumptions}}</view>
       </view>

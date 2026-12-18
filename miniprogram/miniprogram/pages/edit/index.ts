@@ -2,7 +2,7 @@ import { api, errorMessage } from '../../utils/api';
 import { clientId, emptyFood, takeDraft } from '../../utils/draft';
 import { confirm, nutrientLabels, round, today } from '../../utils/format';
 import { showDay } from '../../utils/navigation';
-import { RiceKind, riceKindFor, ricePortions, servingAmount } from '../../utils/rice';
+import { RiceKind, riceKindFor, riceNutrition } from '../../utils/rice';
 import { Food, Meal, MealInput, Slot, Source } from '../../utils/types';
 
 type NutrientKey = typeof nutrientLabels[number]['key'];
@@ -11,8 +11,6 @@ type FoodField = 'name' | NutrientKey;
 interface FoodForm extends Omit<Food, 'grams' | NutrientKey> {
   rowId: number;
   riceKind: RiceKind | '';
-  unit: '克' | '碗' | '杯';
-  amount: string;
   grams: string; kcal: string; protein: string; fat: string; carbs: string;
   rates: Partial<Record<NutrientKey, number>>;
   confidenceText: string;
@@ -25,12 +23,9 @@ let nextRowId = 0;
 
 function formFood(food: Food, expanded = false): FoodForm {
   const riceKind = riceKindFor(food.name);
-  const rice = riceKind && ricePortions[riceKind];
   const grams = food.grams ? String(food.grams) : '';
-  const servings = rice ? servingAmount(food.grams, rice) : 0;
   return {
     ...food, rowId: ++nextRowId, grams, riceKind,
-    unit: rice && servings ? rice.unit : '克', amount: servings ? String(servings) : grams,
     kcal: String(food.kcal), protein: String(food.protein), fat: String(food.fat), carbs: String(food.carbs),
     rates: food.grams > 0 ? {kcal: food.kcal / food.grams, protein: food.protein / food.grams, fat: food.fat / food.grams, carbs: food.carbs / food.grams} : {},
     confidenceText: blanks[confidenceKeys.indexOf(food.confidence)],
@@ -38,10 +33,9 @@ function formFood(food: Food, expanded = false): FoodForm {
   };
 }
 
-function validAmount(value: string, min: number, max: number, decimals = 1): boolean {
+function validAmount(value: string, min: number, max: number): boolean {
   const number = Number(value);
-  const pattern = decimals === 1 ? /^(?:\d+\.?\d?|\.\d)$/ : /^(?:\d+\.?\d{0,2}|\.\d{1,2})$/;
-  return pattern.test(value.trim()) && number >= min && number <= max;
+  return /^(?:\d+\.?\d?|\.\d)$/.test(value.trim()) && number >= min && number <= max;
 }
 
 function withWeight(food: FoodForm): FoodForm {
@@ -58,23 +52,19 @@ function withWeight(food: FoodForm): FoodForm {
 }
 
 function withRiceKind(food: FoodForm, kind: RiceKind, name: string): FoodForm {
-  const rice = ricePortions[kind];
-  const keepGrams = food.riceKind && food.unit === '克';
-  const servings = food.unit !== '克' && validAmount(food.amount, 0.01, 10000 / rice.grams, 2) ? Number(food.amount) : 0;
-  const grams = servings ? round(servings * rice.grams) : Number(food.grams) || rice.grams;
+  const rice = riceNutrition[kind];
   const rates = {kcal: rice.per100g.kcal / 100, protein: rice.per100g.protein / 100,
     fat: rice.per100g.fat / 100, carbs: rice.per100g.carbs / 100};
-  return withWeight({...food, name, riceKind: kind, unit: keepGrams ? '克' : rice.unit,
-    amount: String(keepGrams ? grams : servingAmount(grams, rice)), grams: String(grams), rates,
+  return withWeight({...food, name, riceKind: kind, rates,
     kcal: '0', protein: '0', fat: '0', carbs: '0', confidence: '', confidenceText: '',
-    assumptions: `营养按普通白米估算。${rice.basis}。米种和盛装方式会影响结果。`,
+    assumptions: `按普通${rice.name}的营养参考值换算，米种和含水量会影响结果。`,
   });
 }
 
 function withName(food: FoodForm, name: string): FoodForm {
   const kind = riceKindFor(name);
   if (kind === food.riceKind) return {...food, name};
-  if (!kind) return {...food, name, riceKind: '', unit: '克', amount: food.grams};
+  if (!kind) return {...food, name, riceKind: ''};
   return withRiceKind(food, kind, name);
 }
 
@@ -82,7 +72,7 @@ function readFood(form: FoodForm, index: number): Food {
   const name = form.name.trim();
   if (!name) throw new Error(`请填写第 ${index + 1} 项食物的名称。`);
   if (!validAmount(form.grams, 0.1, 10000)) {
-    throw new Error(form.unit === '克' ? `请检查 ${name} 的重量，最多保留一位小数。` : `请检查 ${name} 的份量，最多保留两位小数。`);
+    throw new Error(`请检查 ${name} 的重量，最多保留一位小数。`);
   }
   for (const {key, label} of nutrientLabels) {
     if (!validAmount(form[key], 0, key === 'kcal' ? 50000 : 10000)) throw new Error(`请检查 ${name} 的${label}，最多保留一位小数。`);
@@ -97,7 +87,7 @@ Page({
   data: {
     id: 0, key: '', loading: true, canEdit: false, saving: false, error: '',
     day: '', maxDay: '', slot: null as Slot | null, source: 'manual' as Source, description: '', noteOpen: false,
-    foods: [] as FoodForm[], nutrients: nutrientLabels, ricePortions,
+    foods: [] as FoodForm[], nutrients: nutrientLabels,
   },
 
   onLoad(query) {
@@ -151,38 +141,17 @@ Page({
     if (food) this.setData({[`foods[${index}]`]: withName(food, event.detail.value.trim())});
   },
 
-  adjustPortion(event: WechatMiniprogram.Input) {
+  adjustWeight(event: WechatMiniprogram.Input) {
     const index = Number(event.currentTarget.dataset.index);
     const food = this.data.foods[index];
-    if (!food) return;
-    const amount = event.detail.value;
-    const rice = food.riceKind && ricePortions[food.riceKind];
-    if (!rice || food.unit === '克') {
-      this.setData({[`foods[${index}]`]: withWeight({...food, amount, grams: amount})});
-    } else {
-      const grams = validAmount(amount, 0.01, 10000 / rice.grams, 2) ? String(round(Number(amount) * rice.grams)) : '';
-      const assumptions = food.assumptions || `份量估算。${rice.basis}。`;
-      this.setData({[`foods[${index}]`]: withWeight({...food, amount, grams, assumptions})});
-    }
+    if (food) this.setData({[`foods[${index}]`]: withWeight({...food, grams: event.detail.value})});
   },
 
   switchRiceKind(event: WechatMiniprogram.TouchEvent) {
     const index = Number(event.currentTarget.dataset.index);
     const kind = event.currentTarget.dataset.kind as RiceKind;
     const food = this.data.foods[index];
-    if (food && food.riceKind !== kind) this.setData({[`foods[${index}]`]: withRiceKind(food, kind, ricePortions[kind].name)});
-  },
-
-  toggleUnit(event: WechatMiniprogram.TouchEvent) {
-    const index = Number(event.currentTarget.dataset.index);
-    const food = this.data.foods[index];
-    if (!food?.riceKind) return;
-    const rice = ricePortions[food.riceKind];
-    const unit = food.unit === '克' ? rice.unit : '克';
-    const servings = validAmount(food.grams, 0.1, 10000) ? servingAmount(Number(food.grams), rice) : 0;
-    if (unit !== '克' && food.grams && !servings) return;
-    const amount = unit === '克' ? food.grams : servings ? String(servings) : '';
-    this.setData({[`foods[${index}]`]: {...food, unit, amount}});
+    if (food && food.riceKind !== kind) this.setData({[`foods[${index}]`]: withRiceKind(food, kind, riceNutrition[kind].name)});
   },
 
   addFood() { if (this.data.foods.length < 12) this.setData({foods: [...this.data.foods, formFood(emptyFood(), true)]}); },

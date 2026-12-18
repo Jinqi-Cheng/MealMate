@@ -29,10 +29,10 @@
           <text wx:else class="numeral invite-value" user-select="{{true}}">{{inviteCode}}</text>
         </view>
         <view class="invite-actions">
-          <button class="button primary small" bindtap="copyInvite" aria-label="复制邀请码" hover-class="button-hover">{{copyStatus === 'copied' ? '已复制' : '复制邀请码'}}</button>
+          <button class="button primary small" bindtap="copyInvite" disabled="{{copying}}" aria-label="复制邀请码" hover-class="button-hover">{{copyStatus === 'copied' ? '已复制' : '复制邀请码'}}</button>
           <button class="button outline small" bindtap="selectInvite" aria-label="选中邀请码" hover-class="button-hover">选中邀请码</button>
         </view>
-        <text wx:if="{{showInviteInput}}" class="label" aria-live="polite">{{copyStatus === 'manual' ? '自动复制失败。' : ''}}电脑可在文本框内按 Ctrl+A、Ctrl+C，手机可用文本选择菜单复制。</text>
+        <text wx:if="{{showInviteInput}}" class="label" aria-live="polite">{{copyError}} 长按邀请码可手动复制，电脑可按 Ctrl+C。</text>
         <text class="label invite-expiry">24 小时内有效，可使用一次</text>
       </block>
       <button wx:else class="button primary" bindtap="newInvite" disabled="{{busy}}" hover-class="button-hover">生成邀请码</button>

@@ -9,10 +9,7 @@
 .food-weight { display: flex; flex: none; align-items: center; gap: 9rpx; padding-right: 15rpx; border: 2rpx solid var(--line); border-radius: 18rpx; background: var(--paper); }
 .food-weight .field { width: 113rpx; min-height: 79rpx; padding-left: 12rpx; padding-right: 0; border: 0; background: transparent; font-weight: 700; text-align: right; }
 .food-weight .label { min-width: 23rpx; }
-.rice-basis { display: block; margin: 9rpx 0 0; }
-.rice-controls { display: flex; align-items: center; gap: 10rpx; margin-top: 12rpx; }
-.rice-controls .segmented { flex: 1; }
-.rice-controls .button { flex: none; }
+.rice-controls { margin-top: 12rpx; }
 .details { justify-content: flex-start; min-height: 77rpx; padding-left: 0; font-size: 25rpx; }
 .nutrient-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14rpx; margin-top: 16rpx; }
 .assumptions { margin-top: 16rpx; padding: 14rpx; border-radius: 15rpx; background: var(--wash); overflow-wrap: anywhere; }

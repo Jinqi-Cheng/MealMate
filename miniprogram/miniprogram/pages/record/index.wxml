@@ -6,8 +6,8 @@
     <view class="button small"><image class="icon" src="/assets/calendar.png" aria-hidden="true" />{{dateText}}<text class="label">⌄</text></view>
   </picker>
   <view class="composer">
-    <textarea class="field description" value="{{description}}" focus="{{focusText}}" maxlength="500" aria-label="描述吃了什么" placeholder="比如一碗熟米饭、几块番茄牛腩" placeholder-class="field-placeholder" bindinput="changeText" disabled="{{!!busy}}" />
-    <view class="composer-foot"><text class="label">大概的份量也可以</text><text class="label numeral">{{description.length}} / 500</text></view>
+    <textarea class="field description" value="{{description}}" focus="{{focusText}}" maxlength="500" aria-label="描述吃了什么" placeholder="比如 150 克熟米饭、200 克番茄牛腩" placeholder-class="field-placeholder" bindinput="changeText" disabled="{{!!busy}}" />
+    <view class="composer-foot"><text class="label">尽量写清食物和份量。优先写克数，其次是容积，也可以描述大小，比如「一根约半米长的黄瓜」。描述越具体，估算越准。</text><text class="label numeral count">{{description.length}} / 500</text></view>
   </view>
   <view class="record-submit">
     <button class="button primary" bindtap="text" disabled="{{!!busy || !description}}" loading="{{!!busy}}" hover-class="button-hover">识别并核对</button>

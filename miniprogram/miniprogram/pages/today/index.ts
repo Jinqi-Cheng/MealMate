@@ -2,8 +2,7 @@ import { api, errorMessage, requireSignIn, sessionRevision, signedIn, upload } f
 import { openDraft } from '../../utils/draft';
 import { addDays, dayLabel, nutrientLabels, round, selectTab, today } from '../../utils/format';
 import { openPartner, openTextRecord, takeDay } from '../../utils/navigation';
-import { compressPhoto, pickPhoto } from '../../utils/photo';
-import { riceKindFor, ricePortions, servingAmount } from '../../utils/rice';
+import { compressPhoto, PhotoPermissionError, pickPhoto } from '../../utils/photo';
 import { DayPerson, DayResponse, Food, Meal } from '../../utils/types';
 
 const retryPhotos = new WeakMap<object, {path: string; day: string; revision: number}>();
@@ -39,13 +38,7 @@ function formatRecord(record: Meal, person: DayPerson) {
     foodNames: record.foods.map((food) => food.name).join('、'),
     kcal: round(record.foods.reduce((sum, food) => sum + food.kcal, 0)),
     estimated: containsEstimate(record),
-    foods: record.foods.map((food) => {
-      const kind = riceKindFor(food.name);
-      const rice = kind && ricePortions[kind];
-      const servings = rice && servingAmount(food.grams, rice);
-      const portionLabel = rice && servings ? `约 ${servings} ${rice.unit}` : `${food.grams} 克`;
-      return {...food, portionLabel};
-    }),
+    foods: record.foods,
     expanded: false,
   };
 }
@@ -55,6 +48,8 @@ Page({
     day: '', dateText: '', maxDay: '', isToday: true, serial: 0,
     loading: false, error: '', guest: true,
     addMenu: false, photoBusy: '', photoError: '', retryPhoto: false,
+    photoSettings: '' as '' | PhotoPermissionError['settings'],
+    canOpenAppSettings: typeof wx.openAppAuthorizeSetting === 'function',
     people: [] as ReturnType<typeof formatPerson>[], macroLabels,
     records: [] as ReturnType<typeof formatRecord>[],
   },
@@ -71,14 +66,14 @@ Page({
   onHide() {
     retryPhotos.delete(this);
     this.getTabBar()?.setData({hidden: false});
-    this.setData({addMenu: false, retryPhoto: false, photoError: ''});
+    this.setData({addMenu: false, retryPhoto: false, photoError: '', photoSettings: ''});
   },
 
   selectDay(day: string) {
     const now = today();
     if (this.data.day !== day) {
       retryPhotos.delete(this);
-      this.setData({retryPhoto: false, photoError: ''});
+      this.setData({retryPhoto: false, photoError: '', photoSettings: ''});
     }
     this.setData({day, dateText: dayLabel(day), maxDay: now, isToday: day === now});
     void this.refresh();
@@ -136,12 +131,10 @@ Page({
     if (!this.data.addMenu) return;
     const {day} = this.data;
     const method = event.currentTarget.dataset.method;
-    this.setData({addMenu: false}, () => {
-      this.getTabBar()?.setData({hidden: false});
-      if (!this.isCurrent()) return;
-      if (method === 'text') void openTextRecord(day);
-      else if (method === 'camera' || method === 'album') void this.startPhoto(method, day);
-    });
+    this.closeAddMenu();
+    if (!this.isCurrent()) return;
+    if (method === 'text') void openTextRecord(day);
+    else if (method === 'camera' || method === 'album') void this.startPhoto(method, day);
   },
 
   isCurrent() {
@@ -155,17 +148,28 @@ Page({
     if (this.data.photoBusy || !this.isCurrent()) return;
     const revision = sessionRevision();
     retryPhotos.delete(this);
-    this.setData({photoBusy: '准备照片…', photoError: '', retryPhoto: false});
+    this.setData({photoBusy: '准备照片…', photoError: '', retryPhoto: false, photoSettings: ''});
     try {
       const path = await pickPhoto(source);
       if (!path || !this.isCurrent() || sessionRevision() !== revision) return;
       const compressed = await compressPhoto(path);
       if (this.isCurrent() && sessionRevision() === revision) await this.recognizePhoto(compressed, day, revision);
     } catch (error) {
-      if (this.isCurrent()) this.setData({photoError: errorMessage(error)});
+      if (this.isCurrent()) this.setData({
+        photoError: errorMessage(error), photoSettings: error instanceof PhotoPermissionError ? error.settings : '',
+      });
     } finally {
       this.setData({photoBusy: ''});
       if (wasGuest && this.data.guest && signedIn() && this.isCurrent()) void this.refresh();
+    }
+  },
+
+  openPhotoSettings() {
+    if (this.data.photoSettings === 'miniProgram') wx.openSetting({});
+    else if (this.data.photoSettings === 'system' && typeof wx.openAppAuthorizeSetting === 'function') {
+      wx.openAppAuthorizeSetting({
+        fail: () => this.setData({photoError: '请从手机的「设置 → 微信」开启对应权限。'}),
+      });
     }
   },
 

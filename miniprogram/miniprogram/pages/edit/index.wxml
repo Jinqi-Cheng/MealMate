@@ -6,13 +6,12 @@
       <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="date"><view class="meta-pick"><image class="icon" src="/assets/calendar.png" aria-hidden="true" />{{day}} <text class="label">⌄</text></view></picker>
       <text class="label">{{foods.length}} 项食物</text>
     </view>
-    <text wx:if="{{source !== 'manual'}}" class="label estimate-note">AI 估算。修改份量时，营养数值会按比例换算。</text>
+    <text wx:if="{{source !== 'manual'}}" class="label estimate-note">AI 估算。修改重量时，营养数值会按比例换算。</text>
     <view wx:for="{{foods}}" wx:key="rowId" wx:for-item="food" wx:for-index="foodIndex" class="food-form">
       <view class="food-heading">
         <view class="food-title"><text class="section-title">{{food.name || '新食物'}}</text><text class="label">{{source !== 'manual' || food.assumptions ? '约 ' : ''}}{{food.kcal}} 千卡</text></view>
-        <view class="food-weight"><input class="field" type="digit" value="{{food.amount}}" data-index="{{foodIndex}}" bindinput="adjustPortion" aria-label="{{food.name || '食物'}}份量，{{food.unit}}" placeholder="0" /><text class="label">{{food.unit}}</text></view>
+        <view class="food-weight"><input class="field" type="digit" value="{{food.grams}}" data-index="{{foodIndex}}" bindinput="adjustWeight" aria-label="{{food.name || '食物'}}重量，克" placeholder="0" /><text class="label">克</text></view>
       </view>
-      <text wx:if="{{food.riceKind && food.unit !== '克'}}" class="label rice-basis">{{ricePortions[food.riceKind].basis}}</text>
       <button class="button quiet details" data-index="{{foodIndex}}" bindtap="toggleFood" aria-expanded="{{food.expanded}}" hover-class="button-hover">{{food.expanded ? '收起明细' : '编辑明细'}} <text aria-hidden="true">{{food.expanded ? '⌃' : '⌄'}}</text></button>
       <block wx:if="{{food.expanded}}">
         <text class="field-label">食物名称</text>
@@ -22,7 +21,6 @@
             <button class="segment {{food.riceKind === 'raw' ? 'selected' : ''}}" data-index="{{foodIndex}}" data-kind="raw" bindtap="switchRiceKind">生米</button>
             <button class="segment {{food.riceKind === 'cooked' ? 'selected' : ''}}" data-index="{{foodIndex}}" data-kind="cooked" bindtap="switchRiceKind">熟米饭</button>
           </view>
-          <button class="button outline small" data-index="{{foodIndex}}" bindtap="toggleUnit">{{food.unit === '克' ? '改用' + ricePortions[food.riceKind].unit : '改用克'}}</button>
         </view>
         <view class="nutrient-grid">
           <view wx:for="{{nutrients}}" wx:key="key" wx:for-item="nutrient">
