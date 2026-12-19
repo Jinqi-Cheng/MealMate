@@ -288,6 +288,22 @@ class MealMateTests(APITestCase):
         self.assertEqual(self.alice.post(f'{ROOT}/recognition/photo/', {'photo': large}).status_code, 413)
         self.assertFalse(Meal.objects.exists())
 
+    @override_settings(AI_MOCK=False, API_BASE_URL='https://models.example.test', API_KEY='test-key', MODEL_NAME='test-model')
+    @patch('meals.recognition.read_json', return_value=upstream_result([FOOD]))
+    def test_photo_description_is_optional_context_for_the_model(self, upstream):
+        endpoint = f'{ROOT}/recognition/photo/'
+        description = '这是去皮鸡腿，我吃了约 120 克。'
+        response = self.alice.post(endpoint, {'photo': sample_photo(), 'description': f'  {description}  '}, format='multipart')
+        self.assertEqual(response.status_code, 200, response.data)
+        content = json.loads(upstream.call_args.args[0].data)['messages'][1]['content']
+        self.assertTrue(content[0]['text'].endswith(description))
+        self.assertEqual(content[1]['type'], 'image_url')
+        self.assertFalse(Meal.objects.exists())
+
+        response = self.alice.post(endpoint, {'photo': sample_photo(), 'description': '字' * 501}, format='multipart')
+        self.assertEqual(response.status_code, 400)
+        upstream.assert_called_once()
+
     @override_settings(AI_MOCK=False, API_BASE_URL='https://models.example.test', API_KEY='test-key', MODEL_NAME='test-model', AI_DAILY_LIMIT=3)
     @patch('meals.recognition.read_json')
     def test_ai_error_states_and_daily_quota(self, upstream):

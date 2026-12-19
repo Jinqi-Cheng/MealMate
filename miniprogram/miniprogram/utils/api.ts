@@ -149,10 +149,11 @@ export function api<T>(path: string, method: Method = 'GET', data?: WechatMinipr
   return withSession((token) => request<T>(path, method, data, token));
 }
 
-export function upload<T>(path: string): Promise<T> {
+export function upload<T>(path: string, description = ''): Promise<T> {
   return withSession((token) => new Promise((resolve, reject) => wx.uploadFile({
     url: `${apiBase}/recognition/photo/`, name: 'photo', filePath: path, timeout: 40000,
     header: {Authorization: `Bearer ${token}`},
+    formData: description ? {description} : {},
     success: (result) => {
       let body: unknown;
       try { body = JSON.parse(result.data); } catch { body = null; }

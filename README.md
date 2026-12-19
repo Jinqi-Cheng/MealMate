@@ -99,7 +99,7 @@ $env:DB_ENGINE = 'sqlite'
 - **DeepSeek。** 可以设置 `AI_PROVIDER=deepseek`、`API_BASE_URL=https://api.deepseek.com`、`MODEL_NAME=deepseek-flash`，并在环境变量里填入自己的 API Key。这个模型的 Chat Completions 支持内联图片和 JSON 输出。[视觉输入](https://api-docs.deepseek.com/guides/vision/) · [JSON 输出](https://api-docs.deepseek.com/guides/json_mode/)
 - 真金钥第一次联调时，先各用一条测试文字和一张无个人信息的测试照片验证所选 API 基地址、模型和 JSON 模式，再用两部手机验证速度与识别质量。
 
-客户端使用微信临时文件，压缩后通过 HTTPS 上传。Nginx 的照片路由关闭请求体代理缓冲并用内存缓冲限制体积，Django 使用内存上传处理器，照片经验证、去元数据后直接以内联数据发送给模型。应用只在用户确认保存时写入文字和营养数据，媒体文件、URL、Base64 和请求正文不进入数据库、业务日志或历史页面。服务器部署时同时检查系统和反向代理的调试日志、转储和请求采集设置。
+客户端使用微信临时文件，压缩后通过 HTTPS 上传。选图后可以补充菜名、配料和实际吃下的份量，说明会随照片一起发给模型。Nginx 的照片路由关闭请求体代理缓冲并用内存缓冲限制体积，Django 使用内存上传处理器，照片经验证、去元数据后直接以内联数据发送给模型。应用只在用户确认保存时写入文字和营养数据，媒体文件、URL、Base64 和请求正文不进入数据库、业务日志或历史页面。服务器部署时同时检查系统和反向代理的调试日志、转储和请求采集设置。
 
 **第三方留存由服务商和实际账户条款决定。** DeepSeek 开放平台隐私政策第六、七章说明平台处理 API 的输入、输出和图片，并可能在去标识化等条件下将输入输出用于模型及服务改进，另有书面约定时以约定为准。百炼国际站公开政策说明推理输入输出默认保留不超过 30 天，并按条件提供零持久化留存选项。需单独核对所选账号、地域、模型和调用方式适用的政策。请将最终选用的服务商及条款写入小程序隐私指引。[DeepSeek 开放平台政策](https://cdn.deepseek.com/policies/zh-CN/deepseek-open-platform-privacy-policy.html) · [百炼国际站数据留存政策](https://www.alibabacloud.com/help/zh/model-studio/data-retention-policy)
 

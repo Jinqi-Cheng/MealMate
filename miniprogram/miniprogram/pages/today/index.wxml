@@ -7,11 +7,11 @@
     </button>
   </view>
   <view class="date-nav">
-    <button class="date-arrow" aria-label="前一天" bindtap="previousDay" disabled="{{!!photoBusy}}" hover-class="button-hover"><view class="arrow left" /></button>
-    <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="changeDate" class="date-center" disabled="{{!!photoBusy}}">
+    <button class="date-arrow" aria-label="前一天" bindtap="previousDay" disabled="{{!!photoBusy || !!pendingPhoto}}" hover-class="button-hover"><view class="arrow left" /></button>
+    <picker mode="date" value="{{day}}" end="{{maxDay}}" bindchange="changeDate" class="date-center" disabled="{{!!photoBusy || !!pendingPhoto}}">
       <view class="date-button"><text>{{dateText}}</text><view class="arrow down" /></view>
     </picker>
-    <button class="date-arrow" aria-label="后一天" bindtap="nextDay" disabled="{{isToday || !!photoBusy}}" hover-class="button-hover"><view class="arrow right" /></button>
+    <button class="date-arrow" aria-label="后一天" bindtap="nextDay" disabled="{{isToday || !!photoBusy || !!pendingPhoto}}" hover-class="button-hover"><view class="arrow right" /></button>
   </view>
   <view wx:if="{{people.length === 2}}" class="nutrition-inner paired-nutrition">
     <view class="paired-heading">
@@ -85,14 +85,24 @@
 
   <view class="log-head">
     <text class="section-title">饮食记录</text>
-    <button class="add-record {{photoBusy ? 'working' : ''}}" aria-label="添加饮食记录" aria-expanded="{{addMenu}}" bindtap="addRecord" disabled="{{!!photoBusy}}" hover-class="button-hover">
+    <button class="add-record {{photoBusy || pendingPhoto ? 'working' : ''}}" aria-label="添加饮食记录" aria-expanded="{{addMenu}}" bindtap="addRecord" disabled="{{!!photoBusy || !!pendingPhoto}}" hover-class="button-hover">
       <view class="plus" aria-hidden="true" />
     </button>
   </view>
-  <view wx:if="{{photoBusy}}" class="notice" aria-live="polite">{{photoBusy}}</view>
+  <view wx:if="{{pendingPhoto}}" class="photo-draft">
+    <view class="photo-draft-head">
+      <image class="photo-thumbnail" src="{{pendingPhoto.path}}" mode="aspectFill" aria-label="已选照片" />
+      <view class="photo-draft-title"><text>补充照片说明</text><text class="label">选填</text></view>
+    </view>
+    <textarea class="field photo-description" value="{{photoDescription}}" maxlength="500" bindinput="changePhotoDescription" disabled="{{!!photoBusy}}" aria-label="给 AI 的补充说明，选填" placeholder="例如：这是去皮鸡腿，我吃了约 120 克" placeholder-class="field-placeholder" />
+    <view class="photo-draft-actions">
+      <button class="button quiet" bindtap="cancelPhoto" disabled="{{!!photoBusy}}" hover-class="button-hover">取消</button>
+      <button class="button primary" bindtap="recognizePhoto" disabled="{{!!photoBusy}}" loading="{{!!photoBusy}}" hover-class="button-hover">{{photoBusy ? '识别中…' : '识别并核对'}}</button>
+    </view>
+  </view>
+  <view wx:elif="{{photoBusy}}" class="notice" aria-live="polite">{{photoBusy}}</view>
   <view wx:if="{{photoError}}" class="notice error" aria-live="polite">{{photoError}}</view>
   <button wx:if="{{photoSettings === 'miniProgram' || (photoSettings === 'system' && canOpenAppSettings)}}" class="button outline" bindtap="openPhotoSettings">打开权限设置</button>
-  <button wx:if="{{retryPhoto}}" class="button outline" bindtap="retry" disabled="{{!!photoBusy}}">重试照片</button>
   <block wx:if="{{error}}">
     <view class="notice error" aria-live="polite">{{error}}</view>
     <button class="button outline" bindtap="refresh">重试</button>

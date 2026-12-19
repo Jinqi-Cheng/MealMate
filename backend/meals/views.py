@@ -29,6 +29,10 @@ class TextInput(serializers.Serializer):
     description = serializers.CharField(max_length=500)
 
 
+class PhotoInput(serializers.Serializer):
+    description = serializers.CharField(max_length=500, allow_blank=True, default='')
+
+
 class InviteInput(serializers.Serializer):
     code = serializers.RegexField(r'\A(?i:[23456789A-HJ-NP-Z]{10})\Z')
 
@@ -199,4 +203,5 @@ def estimate_photo(request):
     files = request.FILES
     if set(files) != {'photo'} or len(files.getlist('photo')) != 1:
         raise ValidationError('每次请选择一张照片。')
-    return Response(recognize(request.user, photo=prepare_photo(files['photo'])))
+    values = read(PhotoInput, request.data)
+    return Response(recognize(request.user, photo=prepare_photo(files['photo']), **values))

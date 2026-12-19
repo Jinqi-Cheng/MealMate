@@ -5,7 +5,12 @@ import { openPartner, openTextRecord, takeDay } from '../../utils/navigation';
 import { compressPhoto, PhotoPermissionError, pickPhoto } from '../../utils/photo';
 import { DayPerson, DayResponse, Food, Meal } from '../../utils/types';
 
-const retryPhotos = new WeakMap<object, {path: string; day: string; revision: number}>();
+interface PendingPhoto {
+  path: string;
+  day: string;
+  revision: number;
+}
+
 const macroLabels = nutrientLabels.slice(1);
 
 function containsEstimate(record: Meal) {
@@ -47,7 +52,8 @@ Page({
   data: {
     day: '', dateText: '', maxDay: '', isToday: true, serial: 0,
     loading: false, error: '', guest: true,
-    addMenu: false, photoBusy: '', photoError: '', retryPhoto: false,
+    addMenu: false, photoBusy: '', photoError: '',
+    pendingPhoto: null as PendingPhoto | null, photoDescription: '',
     photoSettings: '' as '' | PhotoPermissionError['settings'],
     canOpenAppSettings: typeof wx.openAppAuthorizeSetting === 'function',
     people: [] as ReturnType<typeof formatPerson>[], macroLabels,
@@ -64,16 +70,14 @@ Page({
   onPullDownRefresh() { void this.refresh().finally(wx.stopPullDownRefresh); },
 
   onHide() {
-    retryPhotos.delete(this);
     this.getTabBar()?.setData({hidden: false});
-    this.setData({addMenu: false, retryPhoto: false, photoError: '', photoSettings: ''});
+    this.setData({addMenu: false, pendingPhoto: null, photoDescription: '', photoError: '', photoSettings: ''});
   },
 
   selectDay(day: string) {
     const now = today();
     if (this.data.day !== day) {
-      retryPhotos.delete(this);
-      this.setData({retryPhoto: false, photoError: '', photoSettings: ''});
+      this.setData({pendingPhoto: null, photoDescription: '', photoError: '', photoSettings: ''});
     }
     this.setData({day, dateText: dayLabel(day), maxDay: now, isToday: day === now});
     void this.refresh();
@@ -115,7 +119,7 @@ Page({
   async openPartner() { await openPartner(); },
 
   addRecord() {
-    if (this.data.photoBusy) return;
+    if (this.data.photoBusy || this.data.pendingPhoto) return;
     this.getTabBar()?.setData({hidden: true});
     this.setData({addMenu: true});
   },
@@ -145,15 +149,16 @@ Page({
   async startPhoto(source: 'camera' | 'album', day: string) {
     const wasGuest = !signedIn();
     if (wasGuest && !await requireSignIn('登录后，可以保存照片识别结果。')) return;
-    if (this.data.photoBusy || !this.isCurrent()) return;
+    if (this.data.photoBusy || this.data.pendingPhoto || !this.isCurrent()) return;
     const revision = sessionRevision();
-    retryPhotos.delete(this);
-    this.setData({photoBusy: '准备照片…', photoError: '', retryPhoto: false, photoSettings: ''});
+    this.setData({photoBusy: '准备照片…', photoError: '', photoSettings: ''});
     try {
       const path = await pickPhoto(source);
       if (!path || !this.isCurrent() || sessionRevision() !== revision) return;
       const compressed = await compressPhoto(path);
-      if (this.isCurrent() && sessionRevision() === revision) await this.recognizePhoto(compressed, day, revision);
+      if (this.isCurrent() && this.data.day === day && sessionRevision() === revision) {
+        this.setData({pendingPhoto: {path: compressed, day, revision}, photoDescription: ''});
+      }
     } catch (error) {
       if (this.isCurrent()) this.setData({
         photoError: errorMessage(error), photoSettings: error instanceof PhotoPermissionError ? error.settings : '',
@@ -173,26 +178,41 @@ Page({
     }
   },
 
-  async retry() {
-    const photo = retryPhotos.get(this);
-    if (this.data.photoBusy || !photo || sessionRevision() !== photo.revision) return;
-    try { await this.recognizePhoto(photo.path, photo.day, photo.revision); }
-    finally { this.setData({photoBusy: ''}); }
+  changePhotoDescription(event: WechatMiniprogram.Input) {
+    this.setData({photoDescription: event.detail.value});
   },
 
-  async recognizePhoto(path: string, day: string, revision: number) {
-    retryPhotos.delete(this);
-    this.setData({photoBusy: '正在识别照片里的食物…', photoError: '', retryPhoto: false});
+  cancelPhoto() {
+    if (!this.data.photoBusy) this.setData({pendingPhoto: null, photoDescription: '', photoError: ''});
+  },
+
+  async recognizePhoto() {
+    const {pendingPhoto, photoDescription, photoBusy} = this.data;
+    if (photoBusy || !pendingPhoto || !this.isCurrent()) return;
+    const {path, day, revision} = pendingPhoto;
+    if (sessionRevision() !== revision) {
+      this.setData({pendingPhoto: null, photoDescription: '', photoError: '请重新登录并选择照片。'});
+      return;
+    }
+    this.setData({photoBusy: '正在识别照片里的食物…', photoError: ''});
     try {
-      const {foods} = await upload<{foods: Food[]}>(path);
-      if (!this.isCurrent() || sessionRevision() !== revision) return;
-      if (foods.length) openDraft({day, source: 'photo', description: '', foods});
-      else this.setData({photoError: '照片里没能辨认出食物，请重拍或改用文字。'});
+      const {foods} = await upload<{foods: Food[]}>(path, photoDescription.trim());
+      if (!this.isCurrent() || !this.data.pendingPhoto || sessionRevision() !== revision) return;
+      if (foods.length) {
+        this.setData({pendingPhoto: null, photoDescription: ''});
+        openDraft({day, source: 'photo', description: '', foods});
+      } else {
+        this.setData({photoError: '没辨认出食物，可以补充或修改说明后再试。'});
+      }
     } catch (error) {
-      if (!this.isCurrent()) return;
-      if (sessionRevision() === revision) retryPhotos.set(this, {path, day, revision});
-      if (!signedIn()) void this.refresh();
-      this.setData({photoError: errorMessage(error), retryPhoto: retryPhotos.has(this)});
+      if (!this.isCurrent() || !this.data.pendingPhoto) return;
+      if (sessionRevision() !== revision) {
+        this.setData({pendingPhoto: null, photoDescription: ''});
+        if (!signedIn()) void this.refresh();
+      }
+      this.setData({photoError: errorMessage(error)});
+    } finally {
+      this.setData({photoBusy: ''});
     }
   },
 });
