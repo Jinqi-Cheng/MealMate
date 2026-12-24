@@ -7,10 +7,12 @@ import { Role, TrendPerson, TrendResponse } from '../../utils/types';
 type Metric = typeof nutrientLabels[number];
 const ranges = [{days: 7, label: '近 7 天'}, {days: 30, label: '近 30 天'}];
 
-function intakeChart(people: TrendPerson[], metric: Metric) {
+type ChartPerson = TrendPerson & {label: string};
+
+function intakeChart(people: ChartPerson[], metric: Metric) {
   const points = people.flatMap((person) => person.points).filter((point) => point.records > 0);
   const goals = metric.key === 'kcal' ? people.flatMap((person) => person.kcal_goal ? [{
-    role: person.role, label: person.role === 'self' ? '我' : person.name, value: person.kcal_goal,
+    role: person.role, label: person.label, value: person.kcal_goal,
   }] : []) : [];
   const peak = Math.max(1, ...goals.map(({value}) => value * 1.04), ...points.map((point) => point[metric.key]));
   const step = 10 ** Math.floor(Math.log10(peak)) / 2;
@@ -19,7 +21,7 @@ function intakeChart(people: TrendPerson[], metric: Metric) {
     const logged = person.points.filter((point) => point.records > 0);
     return {
       role: person.role,
-      label: person.role === 'self' ? '我' : person.name,
+      label: person.label,
       byDay: new Map(logged.map((point) => [point.day, point[metric.key]])),
     };
   });
@@ -34,6 +36,7 @@ function intakeChart(people: TrendPerson[], metric: Metric) {
   return {
     series: series.map(({role, label}) => ({role, label})),
     columns, hasPoints: points.length > 0, max,
+    sharedGoal: goals.length === 2 && goals[0].value === goals[1].value,
     goals: goals.map((goal) => ({...goal, position: goal.value / max * 100})),
   };
 }
@@ -51,7 +54,7 @@ function weightView(people: TrendPerson[], role: Role, start: string, days: numb
 Page({
   data: {
     loading: false, guest: true, error: '', serial: 0, rangeIndex: 0, metricIndex: 0,
-    ranges, metrics: nutrientLabels, rangeStart: '', chartStart: '', chartEnd: '', people: [] as TrendPerson[],
+    ranges, metrics: nutrientLabels, rangeStart: '', chartStart: '', chartEnd: '', people: [] as ChartPerson[],
     intake: intakeChart([], nutrientLabels[0]),
     weightForm: false, weightDay: '', maxDay: '', kg: '', savingWeight: false, weightError: '',
     ...weightView([], 'self', '', 7),
@@ -76,6 +79,7 @@ Page({
       if (serial !== this.data.serial) return;
       const people = result.people.map((person) => ({
         ...person,
+        label: person.role === 'self' ? '我' : person.name || '饭搭子',
         weights: person.weights ?? (person.role === 'self' ? result.weights : []),
         kcal_goal: person.kcal_goal ?? (person.role === 'self' ? result.kcal_goal ?? null : null),
         weight_goal: person.weight_goal ?? null,

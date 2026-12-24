@@ -21,13 +21,16 @@
         <view class="chart-key">
           <view class="series">
             <view wx:for="{{intake.series}}" wx:key="role" class="series-name {{item.role}}">
-              <view class="swatch" aria-hidden="true" /><text>{{item.label}}</text>
+              <view class="owner-dot" aria-hidden="true" /><text class="owner-name">{{item.label}}</text>
             </view>
           </view>
           <text class="chart-scale label">{{intake.max}} {{metrics[metricIndex].unit}}</text>
         </view>
         <view class="bars {{rangeIndex ? 'dense' : ''}} {{intake.series.length > 1 ? 'paired' : ''}}">
-          <view wx:for="{{intake.goals}}" wx:key="role" class="chart-goal-line {{item.role}}" style="{{'bottom:' + item.position + '%'}}" aria-hidden="true" />
+          <view wx:if="{{intake.sharedGoal}}" class="chart-goal-line shared-goal" style="{{'bottom:' + intake.goals[0].position + '%'}}" aria-hidden="true" />
+          <block wx:else>
+            <view wx:for="{{intake.goals}}" wx:key="role" class="chart-goal-line {{item.role}}" style="{{'bottom:' + item.position + '%'}}" aria-hidden="true" />
+          </block>
           <button wx:for="{{intake.columns}}" wx:key="day" wx:for-item="column" class="bar-button" aria-label="{{column.label}}" data-day="{{column.day}}" bindtap="openDay" hover-class="button-hover">
             <view wx:for="{{column.bars}}" wx:for-item="bar" wx:key="role" class="bar-slot">
               <view wx:if="{{bar.height}}" class="bar {{bar.role}}" style="{{'height:' + bar.height + '%'}}" />
@@ -41,7 +44,7 @@
         <text>目标</text>
         <view wx:for="{{intake.goals}}" wx:key="role" class="chart-goal-item {{item.role}}" aria-label="{{item.label + '，热量目标 ' + item.value + ' 千卡'}}">
           <view class="chart-goal-swatch" aria-hidden="true" />
-          <text>{{intake.hasPoints ? '' : item.label + ' '}}{{item.value}}</text>
+          <text class="owner-name">{{item.label}}</text><text>{{item.value}}</text>
         </view>
         <text>千卡</text>
       </view>
@@ -50,13 +53,16 @@
       <view class="page-head weight-head">
         <text class="section-title">体重</text>
         <button wx:if="{{weightRole === 'self'}}" class="button small primary" bindtap="openWeight" disabled="{{savingWeight}}">记体重</button>
+        <text wx:else class="label">仅查看</text>
       </view>
-      <view wx:if="{{people.length > 1}}" class="segmented weight-switch">
-        <button wx:for="{{people}}" wx:key="role" class="segment {{weightRole === item.role ? 'selected' : ''}}" data-role="{{item.role}}" aria-pressed="{{weightRole === item.role}}" bindtap="changeWeightPerson" disabled="{{savingWeight}}">
-          <text>{{item.role === 'self' ? '我' : item.name}}</text>
+      <view wx:if="{{people.length > 1}}" class="owner-tabs weight-switch">
+        <button wx:for="{{people}}" wx:key="role" class="owner-tab {{item.role}} {{weightRole === item.role ? 'selected' : ''}}" data-role="{{item.role}}" aria-pressed="{{weightRole === item.role}}" bindtap="changeWeightPerson" disabled="{{savingWeight}}" hover-class="button-hover">
+          <view class="owner-dot" aria-hidden="true" />
+          <text class="owner-name">{{item.label}}</text>
+          <text class="owner-count numeral">{{item.weights.length}} 条</text>
         </button>
       </view>
-      <text wx:if="{{weightGoal !== null}}" class="weight-target label">目标 {{weightGoal}} 公斤</text>
+      <text wx:if="{{weightGoal !== null}}" class="weight-target label {{weightRole}}">目标 {{weightGoal}} 公斤</text>
       <view wx:if="{{weightForm}}" class="weight-form">
         <picker mode="date" value="{{weightDay}}" end="{{maxDay}}" bindchange="pickWeightDay"><view class="field weight-date">{{weightDay}} <text class="label">选择日期 ›</text></view></picker>
         <input class="field" type="digit" value="{{kg}}" aria-label="体重，公斤" placeholder="体重（公斤）" bindinput="inputWeight" />

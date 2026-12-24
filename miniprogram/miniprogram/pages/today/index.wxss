@@ -30,28 +30,24 @@
 .macro-value { font-size: 34rpx; font-weight: 720; line-height: 1.18; }
 .unit { color: #615740; font-size: 21rpx; line-height: 1.35; }
 .estimate { display: inline-block; margin-top: 6rpx; padding: 2rpx 8rpx; border-radius: 8rpx; background: rgba(255,254,250,.68); color: #615740; font-size: 20rpx; }
-.paired-nutrition { padding-top: 17rpx; }
-.paired-heading { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; }
-.paired-caption { display: flex; flex-wrap: wrap; align-items: center; gap: 5rpx 9rpx; }
-.paired-heading .estimate { margin-top: 0; }
-.paired-plates { flex: none; width: 127rpx; height: 100rpx; margin: -8rpx -4rpx -12rpx 0; }
-.paired-energy { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 23rpx; margin-top: 6rpx; }
-.paired-person { min-width: 0; }
-.paired-person.partner { padding-left: 22rpx; border-left: 2rpx solid rgba(90,64,24,.15); }
-.paired-name { display: flex; align-items: center; gap: 7rpx; font-size: 25rpx; font-weight: 680; }
-.paired-name text, .paired-macro-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.paired-person .energy { margin-top: 5rpx; gap: 3rpx 7rpx; }
-.paired-person .energy-value { font-size: 61rpx; letter-spacing: -2rpx; }
-.paired-person .energy-unit { font-size: 21rpx; }
-.paired-rail { height: 6rpx; margin: 9rpx 0 0; }
-.paired-rail .energy-fill { background: var(--self-series); }
-.partner .paired-rail .energy-fill { background: var(--partner-series); }
-.paired-macros { border-top: 2rpx solid rgba(90,64,24,.15); margin-top: 15rpx; padding-top: 10rpx; }
-.paired-macro-row { display: grid; grid-template-columns: minmax(0, .78fr) repeat(3, minmax(0, 1fr)); align-items: baseline; gap: 7rpx; padding: 3rpx 0; }
-.paired-macro-header .macro-label, .paired-macro-name { margin-bottom: 0; font-size: 22rpx; color: #5f5030; }
-.paired-macro-value { min-width: 0; font-size: 31rpx; font-weight: 720; line-height: 1.15; overflow-wrap: anywhere; }
-.paired-macro-value .unit { margin-left: 3rpx; font-size: 19rpx; font-weight: 500; }
+.paired-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14rpx; }
+.paired-plates { width: 108rpx; height: 84rpx; margin: -14rpx 0 -8rpx; }
+.paired-nutrition { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16rpx; }
+.paired-person { display: flex; flex-direction: column; min-width: 0; padding: 20rpx 22rpx; background: var(--person-bg); border: 2rpx solid var(--person-line); border-radius: 30rpx; color: var(--person-ink); }
+.paired-name { display: flex; align-items: center; gap: 9rpx; font-size: 28rpx; line-height: 1.35; font-weight: 720; }
+.paired-name .estimate { flex: none; margin: 0 0 0 auto; color: inherit; font-weight: 500; }
+.paired-person .energy { flex-direction: column; gap: 4rpx; margin: 10rpx 0 9rpx; }
+.paired-person .energy-value { max-width: 100%; font-size: 60rpx; letter-spacing: -2rpx; color: var(--ink); }
+.paired-person .energy-unit { font-size: 23rpx; color: inherit; }
+.paired-rail { height: 7rpx; margin: 0 0 16rpx; background: var(--person-line); }
+.paired-rail .energy-fill { background: var(--person-accent); }
+.paired-macros { margin-top: auto; padding-top: 10rpx; border-top: 2rpx solid var(--person-line); }
+.paired-macro { display: flex; align-items: baseline; justify-content: space-between; gap: 6rpx; font-size: 24rpx; line-height: 1.5; }
+.paired-macro-value { min-width: 0; color: var(--ink); font-size: 31rpx; font-weight: 720; text-align: right; overflow-wrap: anywhere; }
+.paired-macro-value .unit { margin-left: 5rpx; color: var(--person-ink); font-weight: 500; }
 .log-head { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; margin-top: 22rpx; padding: 0 0 13rpx; border-bottom: 2rpx solid var(--line); }
+.log-head.paired-log { min-height: 101rpx; border-bottom: 0; }
+.record-tabs { margin-bottom: 6rpx; }
 .log-head .add-record { display: grid; flex: none; place-items: center; width: 88rpx; height: 88rpx; padding: 0; border-radius: 26rpx; background: var(--honey); color: var(--ink); }
 .log-head .add-record.working { opacity: .5; }
 .plus { position: relative; width: 31rpx; height: 31rpx; }
@@ -80,8 +76,6 @@ button.record-row { display: flex; align-items: center; gap: 13rpx; width: 100%;
 .record-copy { flex: 1; min-width: 0; }
 .record-food { display: block; font-size: 29rpx; font-weight: 690; overflow-wrap: anywhere; }
 .record-owner { display: flex; align-items: center; gap: 8rpx; margin-top: 5rpx; color: var(--muted); font-size: 23rpx; overflow-wrap: anywhere; }
-.owner-dot { width: 10rpx; height: 10rpx; flex: none; border-radius: 50%; background: var(--self-series); }
-.buddy .owner-dot, .partner .owner-dot { background: var(--partner-series); }
 .record-energy { max-width: 40%; color: var(--ink); font-size: 28rpx; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .record-row .arrow { color: var(--muted); }
 .record-detail { padding: 5rpx 18rpx; border-radius: 0 0 17rpx 17rpx; background: var(--surface); }

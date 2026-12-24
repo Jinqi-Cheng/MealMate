@@ -13,37 +13,32 @@
     </picker>
     <button class="date-arrow" aria-label="后一天" bindtap="nextDay" disabled="{{isToday || !!photoBusy || !!pendingPhoto}}" hover-class="button-hover"><view class="arrow right" /></button>
   </view>
-  <view wx:if="{{people.length === 2}}" class="nutrition-inner paired-nutrition">
+  <block wx:if="{{people.length === 2}}">
     <view class="paired-heading">
-      <view class="paired-caption">
-        <text class="person-name">当日摄入</text>
-        <text wx:if="{{people[0].estimated || people[1].estimated}}" class="estimate">含估算</text>
-      </view>
+      <text class="section-title">当日摄入</text>
       <image class="paired-plates" src="/assets/two-plates.png" mode="aspectFit" aria-hidden="true" />
     </view>
-    <view class="paired-energy">
+    <view class="paired-nutrition">
       <view wx:for="{{people}}" wx:key="role" class="paired-person {{item.role}}">
-        <view class="paired-name"><view class="owner-dot" aria-hidden="true" /><text>{{item.label}}</text></view>
+        <view class="paired-name">
+          <view class="owner-dot" aria-hidden="true" />
+          <text class="owner-name">{{item.label}}</text>
+          <text wx:if="{{item.estimated}}" class="estimate">含估算</text>
+        </view>
         <view class="energy" aria-label="{{item.label + '，' + item.kcal + ' 千卡' + (item.goal ? '，目标 ' + item.goal.target + ' 千卡' : '')}}">
           <text class="numeral energy-value">{{item.kcal}}</text>
           <text class="energy-unit">{{item.goal ? '/ ' + item.goal.target + ' 千卡' : '千卡'}}</text>
         </view>
         <view wx:if="{{item.goal}}" class="energy-rail paired-rail" aria-hidden="true"><view class="energy-fill" style="{{'width:' + item.goal.progress + '%'}}" /></view>
-      </view>
-    </view>
-    <view class="paired-macros">
-      <view class="paired-macro-row paired-macro-header">
-        <view aria-hidden="true" />
-        <text wx:for="{{macroLabels}}" wx:key="key" class="macro-label {{item.key}}">{{item.label}}</text>
-      </view>
-      <view wx:for="{{people}}" wx:key="role" wx:for-item="person" class="paired-macro-row">
-        <text class="paired-macro-name">{{person.label}}</text>
-        <view wx:for="{{person.nutrients}}" wx:key="key" wx:for-item="macro" class="paired-macro-value" aria-label="{{person.label + '，' + macro.label + ' ' + macro.value + ' 克'}}">
-          <text class="numeral">{{macro.value}}</text><text class="unit">克</text>
+        <view class="paired-macros">
+          <view wx:for="{{item.nutrients}}" wx:key="key" wx:for-item="macro" class="paired-macro" aria-label="{{item.label + '，' + macro.label + ' ' + macro.value + ' ' + macro.unit}}">
+            <text>{{macro.label}}</text>
+            <view class="paired-macro-value"><text class="numeral">{{macro.value}}</text><text class="unit">{{macro.unit}}</text></view>
+          </view>
         </view>
       </view>
     </view>
-  </view>
+  </block>
   <view wx:elif="{{guest || loading || error}}" class="nutrition-inner">
       <view class="nutrition-hero">
         <view class="energy-copy">
@@ -83,10 +78,18 @@
     </view>
   </block>
 
-  <view class="log-head">
+  <view class="log-head {{people.length === 2 ? 'paired-log' : ''}}">
     <text class="section-title">饮食记录</text>
-    <button class="add-record {{photoBusy || pendingPhoto ? 'working' : ''}}" aria-label="添加饮食记录" aria-expanded="{{addMenu}}" bindtap="addRecord" disabled="{{!!photoBusy || !!pendingPhoto}}" hover-class="button-hover">
+    <button wx:if="{{recordRole === 'self'}}" class="add-record {{photoBusy || pendingPhoto ? 'working' : ''}}" aria-label="添加饮食记录" aria-expanded="{{addMenu}}" bindtap="addRecord" disabled="{{!!photoBusy || !!pendingPhoto}}" hover-class="button-hover">
       <view class="plus" aria-hidden="true" />
+    </button>
+    <text wx:else class="label">仅查看</text>
+  </view>
+  <view wx:if="{{people.length === 2}}" class="owner-tabs record-tabs">
+    <button wx:for="{{people}}" wx:key="role" class="owner-tab {{item.role}} {{recordRole === item.role ? 'selected' : ''}}" data-role="{{item.role}}" aria-pressed="{{recordRole === item.role}}" aria-label="{{item.label + '，' + records[item.role].length + ' 条记录'}}" bindtap="changeRecordPerson" disabled="{{!!photoBusy || !!pendingPhoto}}" hover-class="button-hover">
+      <view class="owner-dot" aria-hidden="true" />
+      <text class="owner-name">{{item.label}}</text>
+      <text class="owner-count numeral">{{records[item.role].length}} 条</text>
     </button>
   </view>
   <view wx:if="{{pendingPhoto}}" class="photo-draft">
@@ -108,15 +111,15 @@
     <button class="button outline" bindtap="refresh">重试</button>
   </block>
   <view wx:elif="{{loading}}" class="empty" aria-live="polite">正在加载…</view>
-  <view wx:elif="{{!records.length}}" class="log-empty">
+  <view wx:elif="{{!records[recordRole].length}}" class="log-empty">
     <image class="icon log-symbol" src="/assets/book.png" aria-hidden="true" />
-    <text class="label">{{guest ? '登录后可保存记录' : isToday ? '今天还没有记录' : '这天还没有记录'}}</text>
+    <text class="label">{{guest ? '登录后可保存记录' : (recordRole === 'partner' ? '饭搭子' : '') + (isToday ? '今天' : '这天') + '还没有记录'}}</text>
   </view>
-  <view wx:for="{{records}}" wx:key="id" wx:for-item="record">
+  <view wx:for="{{records[recordRole]}}" wx:key="id" wx:for-item="record">
     <button class="record-row" data-id="{{record.id}}" bindtap="openRecord" hover-class="button-hover">
       <view class="record-copy">
         <text class="record-food">{{record.foodNames}}</text>
-        <view class="record-owner {{record.canEdit ? 'mine' : 'buddy'}}"><text class="owner-dot" /><text>{{record.owner}}</text></view>
+        <view wx:if="{{people.length === 1}}" class="record-owner"><text class="owner-dot" /><text>我 · {{people[0].name}}</text></view>
       </view>
       <view class="record-energy">
         <text class="numeral">{{record.estimated ? '约 ' : ''}}{{record.kcal}}</text><text class="unit"> 千卡</text>
